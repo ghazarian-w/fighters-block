@@ -191,7 +191,9 @@ function applyLang() {
     el.setAttribute("href", isFr() ? el.dataset.frHref : el.dataset.enHref);
   });
   const lt = $("langToggle");
-  if (lt) lt.textContent = isFr() ? "English" : "Français";
+  if (lt) lt.innerHTML = isFr()
+    ? `<span class="dim" aria-hidden="true">🇫🇷</span> <span aria-hidden="true">🇬🇧</span> English`
+    : `<span class="dim" aria-hidden="true">🇬🇧</span> <span aria-hidden="true">🇫🇷</span> Français`;
 }
 
 function setLang(l) {
