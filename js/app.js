@@ -34,6 +34,7 @@ let lang = state.settings.lang === "fr" ? "fr" : "en";
 const isFr = () => lang === "fr";
 const L = (en, fr) => (isFr() ? fr : en);
 function descOf(x) { return x ? (isFr() && x.descFr ? x.descFr : x.desc) : ""; }
+function nameOf(x) { return x ? (isFr() && x.nameFr ? x.nameFr : x.name) : ""; }
 function behaviorNote(b) { return (isFr() ? BEHAVIOR_NOTES_FR[b] : BEHAVIOR_NOTES[b]) || ""; }
 let selectedTrack = "prose";
 let selectedHeroId = "red";
@@ -354,7 +355,7 @@ function renderMonsterGrid() {
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", String(selectedMonsterSlot === monster && unlocked));
-    btn.setAttribute("aria-label", unlocked ? monster.name : `${monster.name} (${L("locked", "verrouillé")})`);
+    btn.setAttribute("aria-label", unlocked ? nameOf(monster) : `${nameOf(monster)} (${L("locked", "verrouillé")})`);
     const img = document.createElement("img");
     img.src = monster.preview;
     img.alt = "";
@@ -393,11 +394,11 @@ function renderMonsterDetail() {
   }
   box.innerHTML = isFr()
     ? `
-    <h3>${escapeHtml(monster.name)}</h3>
+    <h3>${escapeHtml(nameOf(monster))}</h3>
     <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${damage} dégâts · ${escapeHtml(behaviorNote(monster.behavior))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`
     : `
-    <h3>${escapeHtml(monster.name)}</h3>
+    <h3>${escapeHtml(nameOf(monster))}</h3>
     <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${damage} damage · ${escapeHtml(behaviorNote(monster.behavior))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`;
 }
@@ -486,7 +487,7 @@ function updateHud() {
   const monsterHp = Math.max(0, s.goal - (s.progress || 0));
   const mFrac = s.goal > 0 ? monsterHp / s.goal : 0;
   const hFrac = clamp((s.heroHp || 0) / 100, 0, 1);
-  $("hudMonsterName").textContent = monster ? monster.name : L("Monster", "Monstre");
+  $("hudMonsterName").textContent = monster ? nameOf(monster) : L("Monster", "Monstre");
   $("hudMonsterHp").textContent = monsterHp;
   $("hudMonsterTotal").textContent = s.goal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
@@ -616,8 +617,8 @@ function winFight() {
   const monster = monsterById(s.monsterId);
   $("endTitle").textContent = L("Victory!", "Victoire !");
   $("endText").textContent = isFr()
-    ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? monster.name : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}). Le monstre n'a jamais été le vrai blocage, si ?`
-    : `${hero ? hero.name : "Your hero"} defeated ${monster ? monster.name : "the monster"}! ` +
+    ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}). Le monstre n'a jamais été le vrai blocage, si ?`
+    : `${hero ? hero.name : "Your hero"} defeated ${monster ? nameOf(monster) : "the monster"}! ` +
       `+${expGain} EXP (now Level ${levelOf(s.heroId)}). The monster was never the real blocker, was it?`;
   showEndOverlaySoon();
   const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => isFr() ? `${h.name} a rejoint le combat ! (niveau total ${trackLabel(h.track)} atteint.)` : `${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`);
@@ -955,8 +956,8 @@ function renderPlayerDrawer() {
   if (monster && !monster.locked) {
     const { interval, damage } = effectiveMonsterStats(monster, s ? s.mode : heroMode(hero));
     html += isFr()
-      ? `<br>Face à : <strong>${escapeHtml(monster.name)}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${damage} dégâts`
-      : `<br>Facing: <strong>${escapeHtml(monster.name)}</strong> — every ${(interval / 1000).toFixed(1)}s, ${damage} damage`;
+      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${damage} dégâts`
+      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${damage} damage`;
   }
   html += `</p>`;
   $("playerStats").innerHTML = html;
