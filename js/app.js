@@ -38,7 +38,7 @@ function nameOf(x) { return x ? (isFr() && x.nameFr ? x.nameFr : x.name) : ""; }
 function behaviorNote(b) { return (isFr() ? BEHAVIOR_NOTES_FR[b] : BEHAVIOR_NOTES[b]) || ""; }
 let selectedTrack = "prose";
 let selectedHeroId = "red";
-let selectedMonsterId = "notablock";
+let selectedMonsterId = MONSTER_GRID[0].id;
 let selectedHeroSlot = HERO_GRID["prose"][0];
 let selectedMonsterSlot = MONSTER_GRID[0];
 let goalDirty = false;
@@ -191,9 +191,7 @@ function applyLang() {
     el.setAttribute("href", isFr() ? el.dataset.frHref : el.dataset.enHref);
   });
   const lt = $("langToggle");
-  if (lt) lt.innerHTML = isFr()
-    ? `<span class="dim" aria-hidden="true">🇫🇷</span> <span aria-hidden="true">🇬🇧</span> English`
-    : `<span class="dim" aria-hidden="true">🇬🇧</span> <span aria-hidden="true">🇫🇷</span> Français`;
+  if (lt) lt.textContent = isFr() ? "🇬🇧 English" : "🇫🇷 Français";
 }
 
 function setLang(l) {
@@ -318,7 +316,7 @@ function renderHeroDetail() {
       ? `<h3>Héros verrouillé</h3>
     <div class="meta">Se déverrouille au niveau total ${escapeHtml(label)} de ${need}</div>
     <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>
-    <p>Chaque niveau gagné par un héros ${escapeHtml(label)} augmente votre total ${escapeHtml(label)} — répartissez l'amour, ou concentrez-le sur un favori. Les deux marchent.</p>`
+    <p>Chaque niveau gagné par un héros ${escapeHtml(label)} augmente votre total ${escapeHtml(label)} — répartissez l'amour, ou concentrez-le sur un favori. Les deux fonctionnent.</p>`
       : `<h3>Locked hero</h3>
     <div class="meta">Unlocks at total ${escapeHtml(label)} level ${need}</div>
     <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>

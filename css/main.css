@@ -140,7 +140,6 @@ button { font: inherit; cursor: pointer; }
 }
 .setup-footer a { margin: 0 10px; text-decoration: underline; text-underline-offset: 3px; }
 .setup-footer .resume-note { display: block; margin-bottom: 10px; font-weight: 700; }
-#langToggle .dim { opacity: .4; }
 
 /* ---------------- fight screen ---------------- */
 
