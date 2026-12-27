@@ -10,7 +10,7 @@
  */
 
 import {
-  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, GOAL_HINTS,
+  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
   heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT,
 } from "./data.js";
@@ -150,9 +150,20 @@ function toggleFocusMode() {
 
 /* ------------------------------- settings ------------------------------- */
 
+function resolvedThemeId() {
+  const s = state.settings;
+  if (THEMES[s.theme]) return s.theme; // explicit choice wins
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "6" : "1";
+}
+
+function themeOptions() {
+  return THEME_ORDER.map((v) => ({ value: v, label: THEMES[v].label, labelFr: THEMES[v].labelFr }));
+}
+
 function applySettings() {
   const s = state.settings;
-  const theme = THEMES[s.theme] || THEMES["1"];
+  const themeId = resolvedThemeId();
+  const theme = THEMES[themeId];
   const root = document.documentElement.style;
   root.setProperty("--paper", theme.paper);
   root.setProperty("--ink", theme.ink);
@@ -166,8 +177,9 @@ function applySettings() {
   $("attackSelect").value = String(s.attackMul);
   $("fontSelect").value = s.font;
   $("sizeSelect").value = s.size;
-  $("themeSelect").value = String(s.theme);
+  $("themeSelect").value = String(themeId);
   $("wideSelect").value = s.wide ? "wide" : "narrow";
+  $("loseDeleteToggle").checked = !!s.deleteTextOnLose;
 }
 
 function fillSelect(id, options) {
@@ -177,6 +189,7 @@ function fillSelect(id, options) {
 
 function applyLang() {
   document.documentElement.lang = lang;
+  document.body.classList.toggle("fr", isFr());
   document.title = L("Fighter's Block!", "Fighter's Block !");
   document.querySelectorAll("[data-fr]").forEach((el) => {
     if (el.dataset.en === undefined) el.dataset.en = el.textContent;
@@ -207,7 +220,7 @@ function setLang(l) {
   fillSelect("attackSelect", ATTACK_OPTIONS);
   fillSelect("fontSelect", FONT_OPTIONS);
   fillSelect("sizeSelect", SIZE_OPTIONS);
-  fillSelect("themeSelect", Object.entries(THEMES).map(([v, t]) => ({ value: v, label: t.label, labelFr: t.labelFr })));
+  fillSelect("themeSelect", themeOptions());
   applySettings();
   updatePauseBtn();
   if (!$("setupView").hidden) {
@@ -232,9 +245,10 @@ function initSettingsControls() {
   fillSelect("attackSelect", ATTACK_OPTIONS);
   fillSelect("fontSelect", FONT_OPTIONS);
   fillSelect("sizeSelect", SIZE_OPTIONS);
-  fillSelect("themeSelect", Object.entries(THEMES).map(([v, t]) => ({ value: v, label: t.label, labelFr: t.labelFr })));
+  fillSelect("themeSelect", themeOptions());
 
   const on = (id, fn) => $(id).addEventListener("change", (e) => { fn(e.target.value); saveSoon(); applySettings(); scheduleTick(); renderMonsterDetail(); });
+  $("loseDeleteToggle").addEventListener("change", (e) => { state.settings.deleteTextOnLose = e.target.checked; saveSoon(); });
   on("speedSelect", (v) => { state.settings.speedMul = v; });
   on("attackSelect", (v) => { state.settings.attackMul = v; });
   on("fontSelect", (v) => { state.settings.font = v; });
@@ -638,11 +652,23 @@ function loseFight() {
   const s = session();
   if (!s || s.phase !== "fighting") return;
   s.phase = "lost";
+  const burn = !!state.settings.deleteTextOnLose; // opt-in punitive setting
+  if (burn) {
+    editor.value = "";
+    state.text = "";
+    s.baseline = "";
+    s.baselineCount = 0;
+    s.syllableOverrides = {};
+  }
   $("endTitle").textContent = L("Knocked out!", "K.O. !");
-  $("endText").textContent = isFr()
-    ? "Votre héros est à terre — mais vos mots sont toujours sur la page, et c’est ça qui compte. Téléchargez votre texte, reprenez votre souffle, et choisissez un monstre plus lent la prochaine fois."
-    : "Your hero is down — but your words are still on the page, and that's the part that counts. " +
-      "Download your text, catch your breath, and pick a slower monster next time.";
+  $("endText").textContent = burn
+    ? (isFr()
+      ? "Votre héros est à terre — et votre texte a disparu avec lui. Page blanche, copie sauvegardée effacée : vous avez demandé des enjeux, et les enjeux ont encaissé. Respirez. Puis réécrivez-le, en mieux."
+      : "Your hero is down \u2014 and your writing is gone with it. Blank page, saved copy erased: you asked for stakes, and the stakes collected. Breathe. Then write it again, better.")
+    : (isFr()
+      ? "Votre héros est à terre — mais vos mots sont toujours sur la page, et c’est ça qui compte. Téléchargez votre texte, reprenez votre souffle, et choisissez un monstre plus lent la prochaine fois."
+      : "Your hero is down \u2014 but your words are still on the page, and that's the part that counts. " +
+        "Download your text, catch your breath, and pick a slower monster next time.");
   saveNow();
   updateHud();
   showEndOverlaySoon();

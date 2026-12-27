@@ -13,12 +13,13 @@ const KEY = "fightersblock.v1";
 const LEGACY_TEXT_KEY = "text";
 
 export const DEFAULT_SETTINGS = {
-  theme: "1",
+  // theme: unset = Light Gray, or Dark Gray when the OS/browser is in dark mode
   speedMul: "1",     // monster interval multiplier (settings panel)
   attackMul: "1",    // monster damage multiplier
   font: "'Roboto', sans-serif",
   size: "17px",
   wide: false,
+  deleteTextOnLose: false, // opt-in punitive: erase writing on defeat
   // lang: unset = auto-detect from the browser until the user toggles
   // (an explicit choice is then persisted in settings by setLang)
 };
