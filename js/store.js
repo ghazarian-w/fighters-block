@@ -22,7 +22,10 @@ export const DEFAULT_SETTINGS = {
 };
 
 export function defaultFighterProgress() {
-  return { red: { exp: 0 }, karen: { exp: 0 }, quin: { exp: 0 }, selphie: { exp: 0 } };
+  const ids = ["red", "karen", "quin", "selphie", "wren", "isamu", "margin",
+    "emily-dickinson", "bard", "slam-poet", "sappho", "meter-maid",
+    "captain-outline", "ghostwriter", "mary-sue", "professor-strunk", "beta"];
+  return Object.fromEntries(ids.map((id) => [id, { exp: 0 }]));
 }
 
 function emptyState() {
