@@ -1,0 +1,201 @@
+/**
+ * data.js — the whole game's content registry.
+ *
+ * Adding a hero or a monster = adding one entry here (+ dropping art into
+ * img/). Everything else (grids, unlocks, behaviours, damage) is driven
+ * by these tables.
+ *
+ * Tracks:
+ *   prose   — count words, reach the goal            (original mode)
+ *   poetry  — count lines, reach the goal
+ *   haiku   — every 5-7-5 stanza is one hit
+ *   editing — damage = words added/removed vs. the original text
+ *
+ * Monster behaviours (tick policies in app.js):
+ *   steady           attacks on a fixed interval, whatever you do
+ *   pauseWhileTyping only attacks when you haven't typed for a moment
+ *   idleStrikes      hits twice as hard after you've been idle a while
+ *   enrage           attacks faster and faster as its HP falls
+ */
+
+/* ------------------------------ tracks ------------------------------ */
+
+export const TRACKS = [
+  { id: "prose",   label: "Prose",   mode: "words", unit: "words",
+    blurb: "The classic fight. Every word you write hurts the monster." },
+  { id: "poetry",  label: "Poetry",  mode: "lines", unit: "lines",
+    blurb: "For verse: damage is dealt per line, not per word." },
+  { id: "editing", label: "Editing", mode: "edit",  unit: "changes",
+    blurb: "Rework existing text. New words glow green, deletions red." },
+];
+
+/* ------------------------------ heroes ------------------------------ */
+/* 9 slots per track (3×3). Locked slots reuse the "?" silhouette.      */
+/* `filter` recolours the base sprite so new heroes can ship before    */
+/* dedicated art exists — drop a real sprite in img/set/<id>.gif and   */
+/* clear the filter when it's ready.                                   */
+
+const HERO_BASE = {
+  red:     { preview: "img/preview/av1.png", sprite: "img/set/novice-mage.gif", magicSet: "red" },
+  quin:    { preview: "img/preview/av2.png", sprite: "img/set/quin.gif",        magicSet: "quin" },
+  karen:   { preview: "img/preview/av3.png", sprite: "img/set/karen.gif",       magicSet: "karen" },
+  selphie: { preview: "img/preview/av4.png", sprite: "img/set/selphie.gif",     magicSet: "selphie" },
+};
+
+export const HEROES = [
+  /* ---- Prose track (the original four) ---- */
+  { id: "red", track: "prose", name: "Red", ...HERO_BASE.red,
+    desc: "A mage from Somewhereshire; rumors say she's trying to hunt a certain carnivore prowling these parts.",
+    unlock: null },
+  { id: "karen", track: "prose", name: "Karen", ...HERO_BASE.karen,
+    desc: "Nearfield's premier bookkeeper, noodle connoisseur, and dragon slayer. Eternally beautiful.",
+    unlock: null },
+  { id: "quin", track: "prose", name: "Quin", ...HERO_BASE.quin,
+    desc: "A scribe returning from the great NaNoWriMo Festival, famous for being an ambidextrous dual-wielder.",
+    unlock: { hero: "red", level: 11 } },
+  { id: "selphie", track: "prose", name: "Cleaning Witch", ...HERO_BASE.selphie,
+    desc: "The worst kind of witch ever. Victimizer of fire demons and heart-eating wizards everywhere.",
+    unlock: { hero: "red", level: 16 } },
+
+  /* ---- Poetry track: lines, and one haiku specialist ---- */
+  { id: "wren", track: "poetry", name: "Wren the Versewright", mode: "lines",
+    preview: HERO_BASE.quin.preview, sprite: HERO_BASE.quin.sprite,
+    magicSet: "quin", filter: "hue-rotate(130deg) saturate(1.3)",
+    desc: "Counts in lines, thinks in stanzas. Damage dealt per line written \u2014 quality of the verse is, mercifully, not judged.",
+    unlock: null },
+  { id: "isamu", track: "poetry", name: "Isamu the Haiku Hermit", mode: "haiku",
+    preview: HERO_BASE.selphie.preview, sprite: HERO_BASE.selphie.sprite,
+    magicSet: "selphie", filter: "hue-rotate(190deg) saturate(1.4)",
+    desc: "Five, seven, five \u2014 or it doesn't count. Each true haiku strikes the monster. Use the syllable counter and correct it by hand when it lies.",
+    unlock: null },
+
+  /* ---- Editing track: rework existing text ---- */
+  { id: "margin", track: "editing", name: "Ms. Margin, Proofreader", mode: "edit",
+    preview: HERO_BASE.karen.preview, sprite: HERO_BASE.karen.sprite,
+    magicSet: "karen", filter: "hue-rotate(230deg) saturate(1.2)",
+    desc: "Every word you add or cut fights back against the monster. Import a draft, then rework it: additions glow green, deletions red.",
+    unlock: null },
+];
+
+/** Pad each track out to the full 3×3 grid with locked silhouettes. */
+function padTrack(track, slots = 9) {
+  const real = HEROES.filter((h) => h.track === track);
+  const pad = [];
+  for (let i = real.length; i < slots; i += 1) {
+    pad.push({ id: `locked-${track}-${i}`, track, name: "?", locked: true,
+      preview: "img/preview/0.png", desc: "This hero has yet to answer the call. Keep an eye out for newcomers in development." });
+  }
+  return [...real, ...pad];
+}
+export const HERO_GRID = { prose: padTrack("prose"), poetry: padTrack("poetry"), editing: padTrack("editing") };
+
+export function heroById(id) { return HEROES.find((h) => h.id === id) || null; }
+
+/** Effective counting mode for a hero (track heroes inherit the track mode). */
+export function heroMode(hero) {
+  if (!hero) return "words";
+  if (hero.mode) return hero.mode;
+  return TRACKS.find((t) => t.id === hero.track)?.mode || "words";
+}
+
+/* ------------------------------ monsters ------------------------------ */
+/* 9 slots. `interval`/`damage` are the monster's own base values; the  */
+/* settings panel multiplies them (see app.js).                          */
+
+export const MONSTERS = [
+  { id: "notablock", name: "Not-A-Block", behavior: "steady",
+    preview: "img/preview/m1.png", sprite: "img/1-1.gif", attackSprite: "img/1-2.gif",
+    interval: 500, damage: 1, winsToUnlock: 0,
+    desc: "A native of the Blocky Woods, this oblong has been ostracized all its life for its strange appearance. Attacks at a steady pace, typing or not." },
+  { id: "sentry", name: "Sentry Block", behavior: "pauseWhileTyping",
+    preview: "img/monsters/sentry.png", sprite: "img/monsters/sentry.png", attackSprite: null,
+    interval: 800, damage: 2, winsToUnlock: 0, filter: "saturate(0.6) brightness(1.1)",
+    desc: "A watchful cube grown tired of ambushing people mid-sentence. It only strikes when your fingers go quiet \u2014 keep typing and it can do nothing but glare." },
+  { id: "lurker", name: "Lurker Block", behavior: "idleStrikes",
+    preview: "img/monsters/lurker.png", sprite: "img/monsters/lurker.png", attackSprite: null,
+    interval: 1200, damage: 2, winsToUnlock: 0, filter: "hue-rotate(90deg)",
+    desc: "It waits for you to stop. Its blows land gently while you're writing, but double in force once you've been idle a few seconds." },
+  { id: "mirror", name: "Mirror Block", behavior: "enrage",
+    preview: "img/monsters/mirror.png", sprite: "img/monsters/mirror.png", attackSprite: null,
+    interval: 2000, damage: 2, winsToUnlock: 1, filter: "hue-rotate(180deg)",
+    desc: "It reflects your first words back at you, politely. As its HP falls the reflection cracks \u2014 and its attacks come twice, then thrice, as fast." },
+  { id: "dozer", name: "Dozer Block", behavior: "steady",
+    preview: "img/monsters/dozer.png", sprite: "img/monsters/dozer.png", attackSprite: null,
+    interval: 3000, damage: 6, winsToUnlock: 3, scale: 1.35,
+    desc: "Slow. Heavy. Entirely unbothered. A walking landslide with horns. Win three fights to earn the dubious honour of facing it." },
+];
+
+function padMonsters(slots = 9) {
+  const pad = [];
+  for (let i = MONSTERS.length; i < slots; i += 1) {
+    pad.push({ id: `locked-monster-${i}`, name: "?", locked: true,
+      preview: "img/preview/0.png",
+      desc: "This monster has yet to be discovered. Keep an eye out for newcomers in development." });
+  }
+  return [...MONSTERS, ...pad];
+}
+export const MONSTER_GRID = padMonsters();
+
+export function monsterById(id) { return MONSTERS.find((m) => m.id === id) || null; }
+
+export const BEHAVIOR_NOTES = {
+  steady: "Steady attacks, typing or not.",
+  pauseWhileTyping: "Pauses its attacks while you're typing.",
+  idleStrikes: "Hits twice as hard when you've gone idle.",
+  enrage: "Attacks faster as its HP falls.",
+};
+
+/* ------------------------------ themes ------------------------------ */
+/* Preserved from the original changeColor(): paper/ink/page + backdrop. */
+
+export const THEMES = {
+  "1": { label: "Light Gray", paper: "#ffffff", ink: "#000000", page: "#eeeeee", bg: "img/bg2.png" },
+  "2": { label: "Midnight",   paper: "#1a1334", ink: "#999ca7", page: "#26294a", bg: "img/bg6.png" },
+  "3": { label: "Bamboo",     paper: "#5a8a81", ink: "#ccf2ff", page: "#51574a", bg: "img/bg3.png" },
+  "4": { label: "Latte",      paper: "#eeeade", ink: "#4c3f37", page: "#d5c6b0", bg: "img/bg5.png" },
+  "5": { label: "Sea Foam",   paper: "#e0ecf4", ink: "#4d004b", page: "#9ebcda", bg: "img/bg1.png" },
+  "6": { label: "Dark Gray",  paper: "#222222", ink: "#eeeeee", page: "#333333", bg: "img/bg4.png" },
+  "7": { label: "Mainframe",  paper: "#000000", ink: "#3cff00", page: "#1a1717", bg: "img/hacked.png" },
+  "8": { label: "Hydrangea",  paper: "#5e3e67", ink: "#ffc759", page: "#90748a", bg: "img/spooked.png" },
+};
+
+/* ------------------------------ settings ------------------------------ */
+
+export const SPEED_OPTIONS = [
+  { value: "4",    label: "Pathetic (monster ×4 slower)" },
+  { value: "2",    label: "Slow (monster ×2 slower)" },
+  { value: "1",    label: "Moderate" },
+  { value: "0.5",  label: "Speedy (monster ×2 faster)" },
+  { value: "0.25", label: "Turret Gun (monster ×4 faster)" },
+];
+
+export const ATTACK_OPTIONS = [
+  { value: "0.5", label: "Miniscule (½ damage)" },
+  { value: "1",   label: "Unimpressive" },
+  { value: "1.5", label: "Strong (×1.5 damage)" },
+  { value: "2",   label: "Hulk (×2 damage)" },
+  { value: "3",   label: "Exterminator (×3 damage)" },
+];
+
+export const FONT_OPTIONS = [
+  { value: "'Roboto', sans-serif",        label: "Roboto" },
+  { value: "'Anonymous Pro', monospace",  label: "Anonymous Pro" },
+  { value: "'Merriweather', serif",       label: "Merriweather" },
+  { value: "'Indie Flower', cursive",     label: "Indie Flower" },
+  { value: "'Muli', sans-serif",          label: "Muli" },
+];
+
+export const SIZE_OPTIONS = [
+  { value: "14px", label: "Small" },
+  { value: "17px", label: "Medium" },
+  { value: "20px", label: "Large" },
+  { value: "24px", label: "Larger" },
+  { value: "28px", label: "Huge" },
+];
+
+export const GOAL_HINTS = {
+  words: { unit: "words",   label: "words",   suggested: "500" },
+  lines: { unit: "lines",   label: "lines",   suggested: "20" },
+  haiku: { unit: "haikus",  label: "haikus (5-7-5)", suggested: "3" },
+  edit:  { unit: "changes", label: "word changes", suggested: "50" },
+};

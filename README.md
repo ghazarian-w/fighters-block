@@ -1,0 +1,87 @@
+# Fighter's Block — revived
+
+A gamified writing app: write to hurt the monster before it damages you to 0 HP.
+
+This revival keeps the original concept, pixel art, themes and level formula,
+and rebuilds everything else on a small, dependency-free codebase:
+**vanilla HTML/CSS/JS, no framework, no build step, no backend.** All state
+lives in one `localStorage` key in the writer's own browser — there are no
+accounts and no user data anywhere else.
+
+## Running it
+
+Serve the folder with any static file server, e.g.:
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Opening `index.html` via `file://` mostly works, but ES modules require
+http(s) in some browsers, so a local server (or GitHub Pages) is recommended.
+
+## Layout
+
+| File | What it is |
+|---|---|
+| `index.html` | Setup screen (3×3 hero/monster grids), fight screen, drawers |
+| `css/main.css` | All styling; themes are CSS variables (`--paper/--ink/--page`) |
+| `js/data.js` | **Content registry** — tracks, heroes, monsters, themes, options |
+| `js/text.js` | Pure text logic: counters, syllables, haiku check, word diff, levels |
+| `js/store.js` | Persistence: one `fightersblock.v1` key + legacy cookie/localStorage migration |
+| `js/app.js` | Engine + UI: state machine, monster behaviours, panels |
+| `img/`, `fonts/` | Original pixel art + self-hosted fonts (unchanged assets) |
+| `img/monsters/` | New monster sprites drawn for the revival |
+| `whatis.html`, `credits.html` | Info pages |
+
+## Game modes (tracks)
+
+- **Prose** (`words`) — the original fight: 1 word = 1 damage.
+- **Poetry / lines** — damage per non-empty line. Syllable counter estimates
+  every line and lets you type the true count (stored per line).
+- **Haiku** — only complete 5-7-5 stanzas deal damage (1 hit per haiku),
+  using your manual syllable overrides when present.
+- **Editing** (`edit`) — damage = words added + words removed vs. the text
+  as it was when the fight started. A live diff view colours additions
+  green and deletions red. Import a `.txt` to set a new original.
+
+Progress never goes backwards within a fight: deleting text can't heal the
+monster. Typing heals you +1 HP (cap 100) while the fight is running and
+unpaused. Winning grants the goal as EXP, using the original
+`expToLevel` curve (Quin unlocks at Red level 11 ≈ 1,130 EXP, Cleaning
+Witch at 16 ≈ 2,498 EXP — the setup screen now shows progress toward both).
+
+## Monsters
+
+Defined in `js/data.js` with a tick *behaviour* implemented in `js/app.js`:
+
+- `steady` — attacks on schedule, typing or not (Not-A-Block, Dozer)
+- `pauseWhileTyping` — only strikes after your typing goes quiet (Sentry)
+- `idleStrikes` — doubles damage after a few idle seconds (Lurker)
+- `enrage` — attacks up to 4× faster as its HP falls (Mirror)
+
+Settings speed/attack are multipliers on each monster's own values.
+
+## Adding a hero or monster
+
+1. Add art: hero preview + sprite in `img/` (recolouring an existing sprite
+   via the `filter` field works fine in the meantime), monster art likewise.
+2. Add one entry to `HEROES` / `MONSTERS` in `js/data.js`.
+3. That's it — grids, unlocks, detail cards and fights pick it up automatically.
+   Locked `?` slots are generated padding for the 3×3 grids.
+
+## Migration from the original version
+
+On first load, old cookies (`exp_red`, …) and the old `localStorage.text`
+are read into the new save format and then deleted. Levels, settings and
+your saved text carry over; an in-progress monster does not (it never
+survived a refresh in the original either).
+
+## Not yet / future ideas
+
+- Dedicated sprite art for the poetry/editing heroes (currently recolours).
+- More monsters for the remaining locked slots, using existing behaviours
+  or new ones in `onMonsterTick`.
+- Sound effects, streaks, per-track goals/statistics.
+- The haiku syllable estimator is a heuristic by design — manual overrides
+  are the source of truth.

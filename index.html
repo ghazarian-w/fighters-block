@@ -2,137 +2,171 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fighter's Block!</title>
-  <link id="favicon" rel="shortcut icon" type="image/png" href="img/favicon5.png" />
-  <link rel="stylesheet" href="css/index.css">
-  <link rel="stylesheet" href="css/flexslider.css">
-  <link href='./fonts/css/roboto.css' rel='stylesheet' type='text/css'>
-  <link href='./fonts/css/chewy.css' rel='stylesheet' type='text/css'>
-  <link href='./fonts/css/anonymouspro.css' rel='stylesheet' type='text/css'>
-  <link href='./fonts/css/merriweather.css' rel='stylesheet' type='text/css'>
-  <link href='./fonts/css/indieflower.css' rel='stylesheet' type='text/css'>
-  <link href='./fonts/css/muli.css' rel='stylesheet' type='text/css'>
-
-  <script type="text/javascript" src="./lib/jquery.min.js"></script>
-  <script src="plugins/jquery.nicescroll.min.js"></script>
-  <link rel="stylesheet" href="css/selectordie.css" />
-  <script src="plugins/selectordie.min.js"></script>
-  <script type="text/javascript" src="plugins/jquery.tooltipster.min.js"></script>
-  <link rel="stylesheet" type="text/css" href="css/tooltipster.css" />
-  <link rel="stylesheet" type="text/css" href="css/tooltipster-shadow.css" />
-  <script src="text-loader.js"></script>
-  <script type="text/javascript" src="plugins/jquery.favicon.js"></script>
-  <script src="script.js"></script>
+  <meta name="description" content="A writing game that fights writer's block: write to hurt the monster before it knocks you out.">
+  <link id="favicon" rel="shortcut icon" type="image/png" href="img/favicon5.png">
+  <link rel="stylesheet" href="fonts/css/roboto.css">
+  <link rel="stylesheet" href="fonts/css/chewy.css">
+  <link rel="stylesheet" href="fonts/css/anonymouspro.css">
+  <link rel="stylesheet" href="fonts/css/merriweather.css">
+  <link rel="stylesheet" href="fonts/css/indieflower.css">
+  <link rel="stylesheet" href="fonts/css/muli.css">
+  <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-  <noscript><h1>You need JavaScript, friend.</h1></noscript>
-  <div id="dialogbox"></div>
-  <div id="blackout"></div>
-<div class="selectbox">
-  <div class="monsters">
-    <a href="#" onclick="selectFighter(1)"><img src="img/preview/av1.png"></a>
-    <a href="#" onclick="selectFighter(2)"><img src="img/preview/av2.png"></a>
-    <a href="#" onclick="selectFighter(3)"><img src="img/preview/av3.png"></a>
-    <a href="#" onclick="selectFighter(4)"><img src="img/preview/av4.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-    <br><span id="fightername">Red</span><br><span id="fighterdesc">A mage from Somewhereshire; rumors say she's trying to hunt a certain carnivore prowling these parts.</span>
-  </div>
+  <noscript><h1 style="text-align:center;padding:40px">You need JavaScript, friend.</h1></noscript>
 
-  <div class="monsters second">
-    <a href="#" onclick="selectMonster(1)"><img src="img/preview/m1.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-	<a href="#" class="locked"><img src="img/preview/0.png"></a>
-    <br><span id="monstername">Not-A-Block</span><br><span id="monsterdesc">A native of the Blocky Woods, this oblong has been ostracized all its life for its strange appearance.</span>
-  </div>
-  <div class="fight">Versus</div>
-  <div class="words">Reach <input type="text" id="num" pattern="[0-9]+" placeholder="<goal>" onClick="this.select();" required> words before the monster knocks you out. <a href="#" onclick="clearmonsters()">Fight!</a><p></div>
+  <!-- ================= SETUP ================= -->
+  <main id="setupView">
+    <header class="setup-header">
+      <h1>Fighter's Block!</h1>
+      <p>Write to hurt the monster — before it knocks you out.</p>
+    </header>
 
-  <div style="text-align:center; font-size: 30px; opacity: .5; margin-top: -15px; font-family: sosa">
-      <a href="whatis.html" class="tooly" title="What is Fighter's Block?" target = "_blank">i</a>
-    <a href="https://twitter.com/psstkeepwriting" class="tooly" title="Come say hi on Twitter!" target = "_blank">t</a>
-    <a id="dl"  href="#" class="tooly" title="See your latest work." onclick="dl()">é</a>
-    <a href="https://www.paypal.me/fightersblock" class="tooly" title="Buy me a cup of tea? :)" target = "_blank">c</a>
-    <a href="credits.html" class="tooly" title="Credits and Help" target = "_blank">Y</a></div>
-</div>
+    <div class="track-tabs" role="tablist" aria-label="Writing track">
+      <button type="button" class="track-tab" role="tab" data-track="prose" aria-selected="true">Prose</button>
+      <button type="button" class="track-tab" role="tab" data-track="poetry" aria-selected="false">Poetry</button>
+      <button type="button" class="track-tab" role="tab" data-track="editing" aria-selected="false">Editing</button>
+    </div>
+    <p class="track-blurb" id="trackBlurb"></p>
 
+    <div class="setup-main">
+      <section class="side-panel" aria-label="Choose your fighter">
+        <h2>Heroes</h2>
+        <div class="slot-grid" id="heroGrid" role="radiogroup" aria-label="Heroes"></div>
+        <div class="detail-box" id="heroDetail"></div>
+      </section>
 
-  <div id ="min"><a href="#" data-tooltip="Pause" onclick="pausey()"><span class="pausebutton">O</span></a> <a href="#" data-tooltip="Player" onclick="showuser()">Ü</a> <a href="#" data-tooltip="Settings" onclick="showsettings()">X</a> <a href="#" onclick="minimize()" data-tooltip="Minimize">í</a></div>
-  <div id="max"><a href="#" onclick="pausey()"><span class="pausebutton">O</span></a> <a href="#" onclick="maximize()">ì</a></div>
-  <div id="fight"><div id="magic"><img id = "animmagic" src="img/set/red/9.png"></div><div id="fight_body"><img id="avatar" src="img/set/novice-mage.gif"></div><div id="enemy"><img id = "enemyimg" src="img/1-1.gif"></div></div>
-  <div id="monster_progressbar"><span style="width: 100%"></span></div>
-  <div id="user_progressbar"><span style="width: 100%"></span></div>
+      <section class="vs-box" aria-label="Set your goal and fight">
+        <div class="versus">Versus</div>
+        <form id="fightForm">
+          <label class="goal-row" for="goalInput">
+            Reach
+            <input id="goalInput" type="number" inputmode="numeric" min="1"
+                   max="100000" step="1" required>
+            <span id="goalUnit">words</span> before the monster knocks you out.
+          </label>
+          <p class="goal-hint" id="goalHint"></p>
+          <button type="submit" class="fight-btn" id="fightBtn">Fight!</button>
+        </form>
+      </section>
 
-  <div id = "hp">
-    <span id="monster_name"></span>: <span id="monster_hp"></span>/<span id="total_monster_hp"></span><br>
-    Fighter: <span id="user_hp"></span>/100
-  </div>
+      <section class="side-panel" aria-label="Choose your monster">
+        <h2>Monsters</h2>
+        <div class="slot-grid" id="monsterGrid" role="radiogroup" aria-label="Monsters"></div>
+        <div class="detail-box" id="monsterDetail"></div>
+      </section>
+    </div>
 
-  <div id="container" class="default-skin demo">
-    <textarea id = "text" name = "textarea" class="default-skin demo"></textarea>
-  </div>
+    <footer class="setup-footer">
+      <span class="resume-note" id="resumeNote" hidden></span>
+      <a href="whatis.html" target="_blank" rel="noopener">What is Fighter's Block?</a>
+      <a href="credits.html" target="_blank" rel="noopener">Credits &amp; Help</a>
+      <button type="button" id="setupDownload" class="tool-btn">Download my text</button>
+      <button type="button" id="setupSettingsBtn" class="tool-btn">Settings</button>
+    </footer>
+  </main>
 
-  <div id="user">
-    Level <span id="level"></span>: <span id="exp"></span> EXP<p>
-    <a href="#" onclick="newMonster()">NEW MONSTER</a><p>
-    <a href="#" onclick="clearAndNew()">NEW+CLEAR</a><p>
+  <!-- ================= FIGHT ================= -->
+  <main id="fightView" hidden>
+    <header class="fight-header">
+      <div class="hp-readout" aria-live="polite">
+        <span class="monster-name" id="hudMonsterName">Monster</span>:
+        <span id="hudMonsterHp">0</span>/<span id="hudMonsterTotal">0</span>
+        &nbsp;·&nbsp;
+        <span id="hudHeroName">Fighter</span>: <span id="hudHeroHp">100</span>/100
+        <span id="pausedNote" hidden>(paused)</span>
+      </div>
+      <nav class="toolbar" aria-label="Fight tools">
+        <button type="button" class="tool-btn" id="pauseBtn" aria-pressed="false" title="Pause the monster (P)">Pause</button>
+        <button type="button" class="tool-btn" id="focusBtn" aria-pressed="false" title="Hide the stage and bars (F)">Focus</button>
+        <button type="button" class="tool-btn" id="playerBtn" title="Level, EXP and monster options">Player</button>
+        <button type="button" class="tool-btn" id="settingsBtn" title="Monster speed, fonts, themes">Settings</button>
+        <button type="button" class="tool-btn" id="downloadBtn" title="Save your writing as a .txt file">Download</button>
+        <button type="button" class="tool-btn" id="importBtn" title="Open a .txt file into the editor">Import</button>
+        <input type="file" id="importInput" accept=".txt,text/plain" class="sr-only" aria-label="Import a text file">
+      </nav>
+    </header>
 
-  </div>
+    <div class="stage" id="stage">
+      <div class="damage-flash" id="damageFlash"></div>
+      <img class="sprite hero-sprite pixelated" id="heroSprite" alt="">
+      <img class="magic pixelated" id="magicSprite" alt="" aria-hidden="true">
+      <img class="sprite monster-sprite pixelated" id="monsterSprite" alt="">
+    </div>
+    <div class="bars" aria-hidden="true">
+      <div class="bar-track"><div class="bar-fill" id="monsterBar"></div></div>
+      <div class="bar-track"><div class="bar-fill" id="heroBar"></div></div>
+    </div>
 
-  <div id="settings">
-    <select id="speedselect">
-      <option value="4000">Pathetic</option>
-      <option value="2000">Slow</option>
-      <option value="1000">Moderate</option>
-      <option value="500">Speedy</option>
-      <option value="250">Turret Gun</option>
-    </select>
-    <select id="attackselect">
-      <option value="1">Miniscule</option>
-      <option value="2">Unimpressive</option>
-      <option value="3">Strong</option>
-      <option value="4">Hulk</option>
-      <option value="5">Exterminator</option>
-    </select>
-    <select id="fontselect">
-      <option value="roboto">Roboto</option>
-      <option value="Anonymous Pro">Anonymous Pro</option>
-      <option value="merriweather">Merriweather</option>
-      <option value="indie flower">Indie Flower</option>
-      <option value="muli">Muli</option>
-    </select>
-    <select id="sizeselect">
-      <option value="12px">Small</option>
-      <option value="16px">Medium</option>
-      <option value="20px">Large</option>
-      <option value="24px">Larger</option>
-      <option value="28px">Huge</option>
-    </select>
-    <select id="themeselect">
-      <option value="1">Light Gray</option>
-      <option value="6">Dark Gray</option>
-      <option value="2">Midnight</option>
-      <option value="3">Bamboo</option>
-      <option value="4">Latte</option>
-      <option value="5">Sea Foam</option>
-      <option value="7">Mainframe</option>
-      <option value="8">Hydrangea</option>
-    </select>
-    <select id="widescreen">
+    <div class="work-area">
+      <div class="editor-wrap">
+        <div class="editor-column">
+          <label class="sr-only" for="editor">Your writing</label>
+          <textarea id="editor" spellcheck="true"
+            placeholder="Hello, adventurer! Reach your goal to defeat the enemy, before you run out of HP."></textarea>
+          <section class="diff-view" id="diffView" hidden aria-label="Diff against the original text">
+            <h3>Changes vs. original <span id="diffChurn"></span></h3>
+            <div id="diffContent"></div>
+          </section>
+        </div>
+      </div>
+      <aside class="side-tools" id="syllablePanel" hidden aria-label="Syllable counter">
+        <h3>Syllable counter</h3>
+        <p class="note" id="syllableNote"></p>
+        <div id="syllableList"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ================= DRAWERS ================= -->
+  <aside class="drawer" id="settingsDrawer" aria-label="Settings" aria-hidden="true">
+    <button type="button" class="tool-btn close-drawer" data-close-drawers>Close</button>
+    <h2>Settings</h2>
+    <label for="speedSelect">Monster speed</label>
+    <select id="speedSelect"></select>
+    <label for="attackSelect">Monster attack</label>
+    <select id="attackSelect"></select>
+    <label for="fontSelect">Font</label>
+    <select id="fontSelect"></select>
+    <label for="sizeSelect">Text size</label>
+    <select id="sizeSelect"></select>
+    <label for="themeSelect">Theme</label>
+    <select id="themeSelect"></select>
+    <label for="wideSelect">Display</label>
+    <select id="wideSelect">
       <option value="narrow">Narrow</option>
       <option value="wide">Widescreen</option>
     </select>
-    <p>
+    <p class="note">Speed and attack multiply the chosen monster's own values, so each monster keeps its character at any setting.</p>
+  </aside>
+
+  <aside class="drawer" id="playerDrawer" aria-label="Player" aria-hidden="true">
+    <button type="button" class="tool-btn close-drawer" data-close-drawers>Close</button>
+    <h2>Player</h2>
+    <div id="playerStats"></div>
+    <button type="button" class="drawer-link" id="newMonsterBtn">New monster (keep writing)</button>
+    <button type="button" class="drawer-link" id="newClearBtn">New monster + clear page</button>
+    <button type="button" class="drawer-link" id="copyTextBtn">Copy text to clipboard</button>
+    <button type="button" class="drawer-link danger" id="resetSaveBtn">Erase all saved progress…</button>
+  </aside>
+
+  <!-- ================= END OVERLAY / TOAST ================= -->
+  <div class="end-overlay" id="endOverlay" hidden>
+    <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <h2 id="endTitle">Victory!</h2>
+      <p id="endText"></p>
+      <div class="row-btns">
+        <button type="button" class="tool-btn" id="endDownloadBtn">Download text</button>
+        <button type="button" class="tool-btn" id="endKeepWritingBtn">Keep writing</button>
+        <button type="button" class="tool-btn" id="endNewMonsterBtn">New monster</button>
+      </div>
+    </div>
   </div>
-  <div id="expnotif"><span id = "notifsymbol" style="font-family: Sosa; font-size: 40px; color: #78AE8C;">e</span><br><span id="exp_temp"></span></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

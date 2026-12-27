@@ -1,60 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-	  <meta charset="utf-8">
-	  <title>What is Fighter's Block?</title>
-	  <link id="favicon" rel="shortcut icon" type="image/png" href="img/favicon5.png" />
-	  <link href='https://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css'>
-<style>
-	body {
-		padding: 0 40px 0 40px;
-		text-align: center;
-		background-color: #eee;
-		color: #333;
-		font-family: Open Sans;
-		font-size: 20px;
-	}
-	img {
-		border: 2px solid #777;
-		margin-top: 30px;
-		margin-bottom: 150px;
-	}
-	a {
-		text-decoration: none;
-		border-bottom: 2px solid #777;
-		color: #111;
-	}
-	a:hover {
-		background-color: #ddd;
-	}
-	h1 {
-		margin-top: 150px;
-	}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What is Fighter's Block?</title>
+  <link rel="shortcut icon" type="image/png" href="img/favicon5.png">
+  <link rel="stylesheet" href="fonts/css/muli.css">
+  <link rel="stylesheet" href="fonts/css/chewy.css">
+  <link rel="stylesheet" href="fonts/css/merriweather.css">
+  <style>
+    body { margin: 0; padding: 0 20px 60px; background: #eee; color: #333;
+           font-family: Muli, system-ui, sans-serif; font-size: 19px; line-height: 1.55; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { font-family: Chewy, cursive; margin: 48px 0 12px; font-size: 38px; }
+    h2 { font-family: Chewy, cursive; margin: 36px 0 8px; font-size: 27px; }
+    a { color: #c1272d; }
+    img.shot { display: block; max-width: 100%; border: 2px solid #777; margin: 18px 0; }
+    .fight-link { font-family: Chewy, cursive; font-size: 24px; }
+  </style>
 </head>
-<h1>What is Fighter's Block?</h1>
-Fighter's Block is a writing app that exploits <a href="https://en.wikipedia.org/wiki/Operant_conditioning">conditioning</a> to overcome writer's block and sheer laziness. Rewards for writing and punishments for stopping are wrapped in a battle system inspired by turn-based RPGs.<p>The opponent is a monster that deals continuous damage to the you, while you must keep writing to heal yourself and attack the monster. Hurry, before your HP drops to zero!
-<p>Worry about editing later. For now, just get those creative juices flowing, and write. 
-<h1>Cool! How do I use it?</h1>
-To get started, enter your word count goal and click "Fight!" to continue.<br>
-<img src="whatis/0.png"><p>
-Now, defeat the monster by reaching your word count goal before your HP is reduced to zero.<br>
-<img src="whatis/3.png">
+<body>
+<main>
+  <h1>What is Fighter's Block?</h1>
+  <p>Fighter's Block is a writing app that exploits
+  <a href="https://en.wikipedia.org/wiki/Operant_conditioning">conditioning</a> to overcome
+  writer's block and sheer laziness. Rewards for writing and punishments for stopping are wrapped
+  in a battle system inspired by turn-based RPGs.</p>
+  <p>The monster deals continuous damage to you, while you must keep writing to heal yourself and
+  attack the monster. Hurry, before your HP drops to zero!</p>
+  <p>Worry about editing later. For now, just get those creative juices flowing, and write.</p>
 
-<h1>What do these buttons do?</h1>
-This is the Pause button. When the game is paused, the monster will no longer deal damage to you. It's a good option to use if watching the HP bar slide down is hurting your mojo.<br><img src="whatis/4a.png"><br>
+  <h1>Cool! How do I use it?</h1>
+  <p>Pick a hero and a monster, enter your goal, and click <strong>Fight!</strong>
+  Reach the goal before your HP runs out to win EXP. Refreshing the page mid-fight is fine —
+  your writing and the battle both pick up where you left off.</p>
 
-This is the Player button. Here, you can find options to see your stats and find a new monster.<br><img src="whatis/4b.png"><br>
+  <h2>Three tracks</h2>
+  <p><strong>Prose</strong> is the classic fight: damage per word written.</p>
+  <p><strong>Poetry</strong> counts lines instead of words. Wren the Versewright fights that way,
+  and Isamu the Haiku Hermit goes further: only a true 5-7-5 haiku deals damage.
+  A syllable counter estimates each line — and estimates can be wrong, so you can type in the
+  true count by hand for any line.</p>
+  <p><strong>Editing</strong> is for reworking existing text. Import or paste a draft, choose
+  Ms. Margin, and Fight!: her monster takes damage for every word you add or remove.
+  Your additions are coloured green and deletions red, like a diff.</p>
 
-This is the Settings menu. Here, you can change the attack speed and strength of your monster, to better suit your writing process. A faster monster deals damage more quickly, while a stronger one deals more damage in one blow.<br>
-<img src="whatis/4c.png"><br>You can also make aesthetic changes to the text editor itself.<br><img src="whatis/5.png"><br>
-Finally, this is the Minimize key.<br>
-<img src="whatis/4d.png"><br>It hides the pixel images and shrinks the HP bar, for distraction-free writing.<br>
-<img src="whatis/6.png">
-<h1>Sound interesting?</h1>
-Let's <a href="index.html">FIGHT!</a>
+  <h1>What do these buttons do?</h1>
+  <p><strong>Pause</strong> — the monster stops attacking while you gather your thoughts.
+  (Typing while paused still hurts the monster, but no longer heals you.)</p>
+  <p><strong>Player</strong> — your hero's level and EXP, unlock progress, wins, and options to
+  find a new monster, copy your text, or erase your saved progress.</p>
+  <p><strong>Settings</strong> — monster speed and attack multiply the chosen monster's own values,
+  so every monster keeps its character. Fonts, text size, themes, and narrow/widescreen are here too.</p>
+  <p><strong>Focus</strong> — hides the stage and HP bars, leaving just you and the page.</p>
+  <p><strong>Download / Import</strong> — save your writing as a .txt file, or open one into the editor
+  (especially handy for editing a draft).</p>
 
-<h1>Some final notes</h1>
-The word count function works in English (and other languages that use spaces to separate words) as well as Chinese.
-<p>
-If you have questions, comments, or suggestions, please send them to <a href="http://twitter.com/psstkeepwriting">@psstkeepwriting</a>.
-<p>
-Thanks for giving Fighter's Block a spin!
+  <h1>Monsters behave differently</h1>
+  <p>Not-A-Block attacks steadily whatever you do. The Sentry Block pauses while you're typing.
+  The Lurker Block hits twice as hard when you've gone idle. The Mirror Block attacks faster the
+  closer it is to defeat — watch its cracks spread. And the Dozer Block is slow, heavy, and entirely
+  unbothered. Each monster's card on the setup screen says how it fights.</p>
+
+  <h1>Sound interesting?</h1>
+  <p class="fight-link">Let's <a href="index.html">FIGHT!</a></p>
+
+  <h2>Some final notes</h2>
+  <p>The word count works in English (and other languages that use spaces to separate words) as well as Chinese.</p>
+  <p>Everything — your text, EXP, settings — is stored only in your browser's local storage.
+  No account, no server, no analytics. It is, however, a good idea to keep a backup of your writing anyway.</p>
+  <p>Thanks for giving Fighter's Block a spin!</p>
+</main>
+</body>
+</html>
