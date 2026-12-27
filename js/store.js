@@ -25,8 +25,8 @@ export function defaultFighterProgress() {
   const ids = ["red", "karen", "quin", "selphie", "wren", "isamu", "margin",
     "emily-dickinson", "bard", "slam-poet", "sappho", "meter-maid",
     "captain-outline", "ghostwriter", "mary-sue", "professor-strunk", "beta",
-    "glados", "rose-lightseer", "mr-riddle", "albus", "grammar-enforcer",
-    "brassens", "light-kagami", "chekhov", "madame-guillotine", "continuity-inspector"];
+    "glados", "rose-lightseer", "albus", "grammar-enforcer",
+    "brel", "light-kagami", "chekhov", "madame-guillotine", "continuity-inspector"];
   return Object.fromEntries(ids.map((id) => [id, { exp: 0 }]));
 }
 

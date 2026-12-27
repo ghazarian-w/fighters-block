@@ -76,7 +76,7 @@ Beta skin `#E0AA76`, hair `#6A3D2B`, outfit `#D9A13B`.
 
 Region fixes and landmarks (measure from the base, don't hardcode blindly):
 
-- Quin ahoge curl: hair pixels with `y<14, 43≤x≤59` → transparent (exception: Albus keeps it \u2014 messy silver hair, per the manga cover). Palette colours are reused across regions: use a y<62 split remap when hair tips and shorts share a colour (Slam Poet, Brassens).
+- Quin ahoge curl: hair pixels with `y<14, 43≤x≤59` → transparent (exception: Albus keeps it — messy silver hair, per the manga cover). Palette colours are reused across regions: use a y<62 split remap when hair tips and shorts share a colour (Slam Poet, Brel).
 - Strunk baldness: hair pixels with `y<26, 38≤x≤62` → skin target, other hair → grey.
 - Face bbox = skin-colour pixels with `8≤y<58`; eyes ≈ 30%/70% across,
   55% down; neck ≈ bbox bottom +4. Use for glasses, spectacles, ruff,
