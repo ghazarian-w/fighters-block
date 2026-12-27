@@ -13,9 +13,13 @@ accounts and no user data anywhere else.
 Serve the folder with any static file server, e.g.:
 
 ```sh
-python3 -m http.server 8000
+python3 serve.py 8000
 # then open http://localhost:8000
 ```
+
+`serve.py` is a tiny no-cache static server, so edits show up on a plain
+refresh while you work. (Plain `python3 -m http.server 8000` works too —
+just hard-refresh, Ctrl+Shift+R, after changes.)
 
 Opening `index.html` via `file://` mostly works, but ES modules require
 http(s) in some browsers, so a local server (or GitHub Pages) is recommended.
