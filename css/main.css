@@ -74,14 +74,14 @@ button { font: inherit; cursor: pointer; }
 }
 .slot-grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-  max-width: 340px; margin: 0 auto;
+  max-width: 356px; margin: 0 auto;
 }
 .slot {
   position: relative;
   background: var(--paper); border: 3px solid transparent; border-radius: 10px;
   padding: 8px 4px 4px; text-align: center; line-height: 0;
 }
-.slot img { width: 72px; height: 72px; object-fit: contain; }
+.slot img { width: 100px; height: 100px; object-fit: contain; }
 .slot:hover { border-color: var(--ink); }
 .slot[aria-checked="true"] { border-color: var(--accent); background: var(--paper); }
 .slot.locked { opacity: .55; cursor: not-allowed; }
@@ -313,6 +313,7 @@ body.focus .side-tools, body.focus .diff-view { display: none; }
 /* ---------------- responsive ---------------- */
 @media (max-width: 860px) {
   .setup-main { grid-template-columns: 1fr; }
+  .slot img { width: 84px; height: 84px; }
   .vs-box { padding-top: 4px; order: 3; }
   .stage { height: 150px; }
   .stage .sprite { width: 80px; height: 80px; bottom: 10px; }
