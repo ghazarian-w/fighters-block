@@ -51,14 +51,16 @@ let magicHideTimer = null;
 let magicCounter = 0;
 let lastTypeAt = Date.now();
 let saveTimer = null;
+let wiped = false; // after Erase: never save again (beforeunload would resurrect the old state)
 
 const editor = $("editor");
 
 function saveSoon() {
+  if (wiped) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => save(state), 250);
 }
-function saveNow() { clearTimeout(saveTimer); save(state); }
+function saveNow() { if (wiped) return; clearTimeout(saveTimer); save(state); }
 
 function expOf(heroId) { return state.fighters[heroId]?.exp || 0; }
 function levelOf(heroId) { return expToLevel(expOf(heroId)); }
@@ -1086,6 +1088,8 @@ function init() {
 
   $("resetSaveBtn").addEventListener("click", () => {
     if (window.confirm(L("Erase ALL Fighter's Block progress (EXP, wins, settings and your saved text)? This cannot be undone.", "Effacer TOUTE la progression Fighter's Block (EXP, victoires, paramètres et texte enregistré) ? Cette action est irréversible."))) {
+      wiped = true;
+      clearTimeout(saveTimer);
       wipe();
       window.location.reload();
     }

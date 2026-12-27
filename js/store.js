@@ -70,7 +70,14 @@ function legacyCookie(name) {
 }
 
 function clearLegacyCookie(name) {
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/`;
+  // Expire under every path the cookie could have been set with
+  // (explicit /, default current-directory, or no Path attribute),
+  // otherwise a legacy cookie survives and migration resurrects EXP.
+  const expires = "expires=Thu, 01 Jan 1970 00:00:00 GMT";
+  document.cookie = `${name}=; ${expires}; path=/`;
+  document.cookie = `${name}=; ${expires}`;
+  const dir = window.location.pathname.replace(/[^/]*$/, "");
+  if (dir && dir !== "/") document.cookie = `${name}=; ${expires}; path=${dir}`;
 }
 
 const LEGACY_COOKIES = [
