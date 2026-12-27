@@ -60,7 +60,7 @@ Witch at 16 ≈ 2,498 EXP — the setup screen now shows progress toward both).
 Defined in `js/data.js` with a tick *behaviour* implemented in `js/app.js`:
 
 - `steady` — attacks on schedule, typing or not (Ink Slime, Not-A-Block, Paper Golem)
-- `pauseWhileTyping` — only strikes after your typing goes quiet (Eraser Serpent, Dark Knight)
+- `pauseWhileTyping` — only strikes after your typing goes quiet (Eraser Serpent, Ink Knight)
 - `idleStrikes` — doubles damage after a few idle seconds (Grasping Grimoire, Tall Dark Stranger)
 - `enrage` — attacks up to 4× faster as its HP falls (Purple Griffin, Palimpsest Dragon)
 
