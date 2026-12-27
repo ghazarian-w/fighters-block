@@ -134,7 +134,7 @@ export const HEROES = [
     unlock: null },
   { id: "glados", track: "editing", name: "G.L.A.D.O.S.",
     preview: "img/heroes/glados.png", sprite: "img/heroes/glados.png", magicSet: "glados",
-    desc: "Genial Literary Assistant, Designed for Optimal Stories. A cinema-era robot with bolts through its head and a gauge where its heart should be. It has read every draft you have ever written. Write, or die. (The gauge is measuring that.)",
+    desc: "Genial Literary Assistant, Designed for Optimal Stories. A tin-can cinema robot with bolts through its head and a lit core where its heart should be. It has read every draft you have ever written. Write, or die. (The nameplate is counting.)",
     unlock: null },
   { id: "albus", track: "editing", name: "Albus the Rewriter",
     preview: "img/heroes/albus.png", sprite: "img/heroes/albus.png", magicSet: "albus",
