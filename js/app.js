@@ -30,7 +30,9 @@ let state = load();
 
 /* ------------------------------- language (EN / FR) ------------------------------- */
 
-let lang = state.settings.lang === "fr" ? "fr" : "en";
+const savedLang = state.settings.lang;
+const browserLang = (((navigator.languages && navigator.languages[0]) || navigator.language || "en") + "").toLowerCase();
+let lang = savedLang === "fr" || savedLang === "en" ? savedLang : (browserLang.startsWith("fr") ? "fr" : "en");
 const isFr = () => lang === "fr";
 const L = (en, fr) => (isFr() ? fr : en);
 function descOf(x) { return x ? (isFr() && x.descFr ? x.descFr : x.desc) : ""; }

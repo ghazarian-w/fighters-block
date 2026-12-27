@@ -19,7 +19,8 @@ export const DEFAULT_SETTINGS = {
   font: "'Roboto', sans-serif",
   size: "17px",
   wide: false,
-  lang: "en",      // UI language: "en" | "fr"
+  // lang: unset = auto-detect from the browser until the user toggles
+  // (an explicit choice is then persisted in settings by setLang)
 };
 
 export function defaultFighterProgress() {
