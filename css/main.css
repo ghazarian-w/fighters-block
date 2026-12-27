@@ -77,6 +77,7 @@ button { font: inherit; cursor: pointer; }
   max-width: 340px; margin: 0 auto;
 }
 .slot {
+  position: relative;
   background: var(--paper); border: 3px solid transparent; border-radius: 10px;
   padding: 8px 4px 4px; text-align: center; line-height: 0;
 }
@@ -85,6 +86,7 @@ button { font: inherit; cursor: pointer; }
 .slot[aria-checked="true"] { border-color: var(--accent); background: var(--paper); }
 .slot.locked { opacity: .55; cursor: not-allowed; }
 .slot.locked:hover { border-color: transparent; }
+.unlock-badge { position: absolute; right: 4px; bottom: 4px; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 8px; pointer-events: none; }
 
 .detail-box {
   background: var(--paper); border-radius: 10px; padding: 12px 16px;

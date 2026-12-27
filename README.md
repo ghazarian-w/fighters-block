@@ -52,8 +52,10 @@ http(s) in some browsers, so a local server (or GitHub Pages) is recommended.
 Progress never goes backwards within a fight: deleting text can't heal the
 monster. Typing heals you +1 HP (cap 100) while the fight is running and
 unpaused. Winning grants the goal as EXP, using the original
-`expToLevel` curve (Quin unlocks at Red level 11 ≈ 1,130 EXP, Cleaning
-Witch at 16 ≈ 2,498 EXP — the setup screen now shows progress toward both).
+`expToLevel` curve. Heroes unlock by track total level (the summed levels
+of a track's unlocked heroes): the first two in each track are free, then
+7 / 13 / 19 / 25 / 36 / 47 / 58 — the setup screen shows each locked slot's
+level and your current total.
 
 ## Monsters
 

@@ -43,30 +43,26 @@ const HERO_BASE = {
 };
 
 export const HEROES = [
-  /* ---- Prose track (the original four) ---- */
+  /* ---- Prose track ---- */
   { id: "red", track: "prose", name: "Red", ...HERO_BASE.red,
     desc: "A mage from Somewhereshire; rumors say she's trying to hunt a certain carnivore prowling these parts.",
+    unlock: null },
+  { id: "ghostwriter", track: "prose", name: "Ghostwriter",
+    preview: "img/heroes/ghostwriter.png", sprite: "img/heroes/ghostwriter.png", magicSet: "ghostwriter",
+    desc: "You've read his books. He got none of the credit. A sheet-ghost with a quill and a manuscript, forever finishing other people's sentences.",
     unlock: null },
   { id: "karen", track: "prose", name: "Karen", ...HERO_BASE.karen,
     desc: "Nearfield's premier bookkeeper, noodle connoisseur, and dragon slayer. Eternally beautiful.",
     unlock: null },
   { id: "quin", track: "prose", name: "Quin", ...HERO_BASE.quin,
     desc: "A scribe returning from the great NaNoWriMo Festival, famous for being an ambidextrous dual-wielder.",
-    unlock: { hero: "red", level: 11 } },
+    unlock: null },
   { id: "selphie", track: "prose", name: "Cleaning Witch", ...HERO_BASE.selphie,
     desc: "The worst kind of witch ever. Victimizer of fire demons and heart-eating wizards everywhere.",
-    unlock: { hero: "red", level: 16 } },
+    unlock: null },
   { id: "captain-outline", track: "prose", name: "Captain Outline",
     preview: "img/heroes/captain-outline.png", sprite: "img/heroes/captain-outline.png", magicSet: "captain-outline",
     desc: "Every adventure charted, colour-coded and tabbed before departure. Tabs for the tabs. He has never once been surprised, and intends to keep it that way.",
-    unlock: null },
-  { id: "ghostwriter", track: "prose", name: "Ghostwriter",
-    preview: "img/heroes/ghostwriter.png", sprite: "img/heroes/ghostwriter.png", magicSet: "ghostwriter",
-    desc: "You've read his books. He got none of the credit. A sheet-ghost with a quill and a manuscript, forever finishing other people's sentences.",
-    unlock: null },
-  { id: "mary-sue", track: "prose", name: "Mary Sue, the Muse",
-    preview: "img/heroes/mary-sue.png", sprite: "img/heroes/mary-sue.png", magicSet: "mary-sue",
-    desc: "Suspiciously perfect, effortlessly radiant, annoyingly good at everything. Battles fought near her tend to resolve themselves. Inspiration incarnate \u2014 do not tell her we said incarnate, she will embroider it.",
     unlock: null },
   { id: "rose-lightseer", track: "prose", name: "Rose, Seer of Light",
     preview: "img/heroes/rose-lightseer.png", sprite: "img/heroes/rose-lightseer.png", magicSet: "rose-lightseer",
@@ -75,6 +71,10 @@ export const HEROES = [
   { id: "light-kagami", track: "prose", name: "Light Kagami",
     preview: "img/heroes/light-kagami.png", sprite: "img/heroes/light-kagami.png", magicSet: "light-kagami",
     desc: "An honour-roll student with a black notebook and a permanent smirk. He kills monsters the polite way: by writing their names down first. He has already written yours. He is doing you the courtesy of waiting. (Also: an apple a day.)",
+    unlock: null },
+  { id: "mary-sue", track: "prose", name: "Mary Sue, the Muse",
+    preview: "img/heroes/mary-sue.png", sprite: "img/heroes/mary-sue.png", magicSet: "mary-sue",
+    desc: "Suspiciously perfect, effortlessly radiant, annoyingly good at everything. Battles fought near her tend to resolve themselves. Inspiration incarnate \u2014 do not tell her we said incarnate, she will embroider it.",
     unlock: null },
 
   /* ---- Poetry track: lines, and one haiku specialist ---- */
@@ -88,6 +88,14 @@ export const HEROES = [
     magicSet: "selphie", filter: "hue-rotate(190deg) saturate(1.4)",
     desc: "Five, seven, five \u2014 or it doesn't count. Each true haiku strikes the monster. Use the syllable counter and correct it by hand when it lies.",
     unlock: null },
+  { id: "slam-poet", track: "poetry", name: "The Slam Poet",
+    preview: "img/heroes/slam-poet.png", sprite: "img/heroes/slam-poet.png", magicSet: "slam-poet",
+    desc: "Backwards beret, microphone always on. Counts finger-snaps per line and quietly judges your outfit. The audience snaps when the monster falls \u2014 that is the rule.",
+    unlock: null },
+  { id: "meter-maid", track: "poetry", name: "The Meter Maid",
+    preview: "img/heroes/meter-maid.png", sprite: "img/heroes/meter-maid.png", magicSet: "meter-maid",
+    desc: "Traffic cop of iambic pentameter. Ticket pad out, whistle ready: she fines every wrong-footed line on sight. Your meter has been parked illegally.",
+    unlock: null },
   { id: "emily-dickinson", track: "poetry", name: "Emily Dickinson",
     preview: "img/heroes/emily-dickinson.png", sprite: "img/heroes/emily-dickinson.png", magicSet: "emily-dickinson",
     desc: "Amherst's finest recluse. Wrote some 1,800 poems, published almost none, scribbled on envelopes and paper scraps, and weaponised the em-dash. Attacks from inside her room, tied with string.",
@@ -96,17 +104,9 @@ export const HEROES = [
     preview: "img/heroes/bard.png", sprite: "img/heroes/bard.png", magicSet: "bard",
     desc: "William Shakespeare: ruff collar, skull tucked under one arm, inventing words faster than anyone can keep up, and smug about it. Patron saint of the sonnet and the rhyming couplet.",
     unlock: null },
-  { id: "slam-poet", track: "poetry", name: "The Slam Poet",
-    preview: "img/heroes/slam-poet.png", sprite: "img/heroes/slam-poet.png", magicSet: "slam-poet",
-    desc: "Backwards beret, microphone always on. Counts finger-snaps per line and quietly judges your outfit. The audience snaps when the monster falls \u2014 that is the rule.",
-    unlock: null },
   { id: "sappho", track: "poetry", name: "Sappho",
     preview: "img/heroes/sappho.png", sprite: "img/heroes/sappho.png", magicSet: "sappho",
     desc: "Ancient Greek lyric legend whose poems survive in fragments \u2014 literal shards of papyrus. Fights in beautiful broken pieces, lyre in hand, a couple of thousand years early and still winning.",
-    unlock: null },
-  { id: "meter-maid", track: "poetry", name: "The Meter Maid",
-    preview: "img/heroes/meter-maid.png", sprite: "img/heroes/meter-maid.png", magicSet: "meter-maid",
-    desc: "Traffic cop of iambic pentameter. Ticket pad out, whistle ready: she fines every wrong-footed line on sight. Your meter has been parked illegally.",
     unlock: null },
   { id: "brel", track: "poetry", name: "Grand Jacques",
     preview: "img/heroes/brel.png", sprite: "img/heroes/brel.png", magicSet: "brel",
@@ -132,14 +132,6 @@ export const HEROES = [
     preview: "img/heroes/beta.png", sprite: "img/heroes/beta.png", magicSet: "beta",
     desc: "Magnifying glass permanently attached. Sticky notes on everything, including the sticky notes. Will absolutely leave feedback on paragraphs you deleted years ago.",
     unlock: null },
-  { id: "glados", track: "editing", name: "G.L.A.D.O.S.",
-    preview: "img/heroes/glados.png", sprite: "img/heroes/glados.png", magicSet: "glados",
-    desc: "Genial Literary Assistant, Designed for Optimal Stories. A tin-can cinema robot with bolts through its head and a lit core where its heart should be. It has read every draft you have ever written. Write, or die. (The nameplate is counting.)",
-    unlock: null },
-  { id: "albus", track: "editing", name: "Albus the Rewriter",
-    preview: "img/heroes/albus.png", sprite: "img/heroes/albus.png", magicSet: "albus",
-    desc: "Albus went back in time and redid the whole adventure a few times until it worked. Pocket watch, gear emblem, mustard scarf, zero regrets. If this fight goes wrong, Tuesday will simply happen again, better.",
-    unlock: null },
   { id: "grammar-enforcer", track: "editing", name: "The Grammar Enforcer",
     preview: "img/heroes/grammar-enforcer.png", sprite: "img/heroes/grammar-enforcer.png", magicSet: "grammar-enforcer",
     desc: "Sergeant S.S. \u2014 Sentence Sniper. (The S.S. stands for Sentence Sniper. Definitely not that S.S.) He corrects grammar at red-pen point, armband caret and all. Dangling modifiers will be detained.",
@@ -156,7 +148,30 @@ export const HEROES = [
     preview: "img/heroes/continuity-inspector.png", sprite: "img/heroes/continuity-inspector.png", magicSet: "continuity-inspector",
     desc: "Patrolling your timeline with clipboard and badge. Resurrected characters, swords teleporting between hands, seasons changing mid-scene: all ticketed on the spot.",
     unlock: null },
+  { id: "glados", track: "editing", name: "G.L.A.D.O.S.",
+    preview: "img/heroes/glados.png", sprite: "img/heroes/glados.png", magicSet: "glados",
+    desc: "Genial Literary Assistant, Designed for Optimal Stories. A tin-can cinema robot with bolts through its head and a lit core where its heart should be. It has read every draft you have ever written. Write, or die. (The nameplate is counting.)",
+    unlock: null },
+  { id: "albus", track: "editing", name: "Albus the Rewriter",
+    preview: "img/heroes/albus.png", sprite: "img/heroes/albus.png", magicSet: "albus",
+    desc: "Albus went back in time and redid the whole adventure a few times until it worked. Pocket watch, gear emblem, mustard scarf, zero regrets. If this fight goes wrong, Tuesday will simply happen again, better.",
+    unlock: null },
 ];
+
+/** Total-level unlocks by position within a track (0-based index into the
+ *  track's hero list). The first two heroes are free; the rest unlock as the
+ *  summed levels of the track's unlocked heroes grow. The gaps widen because
+ *  each newly unlocked hero starts at level 1 and immediately adds 1 to the
+ *  total: 2 (the free heroes) + 5 earned = 7, then +6 each (5 earned + 1 from
+ *  the new hero) up to 25, then +11 each (10 earned + 1) up to 58. */
+export const TRACK_UNLOCK_TOTALS = [0, 0, 7, 13, 19, 25, 36, 47, 58];
+
+export function trackHeroes(track) { return HEROES.filter((h) => h.track === track); }
+export function heroTrackIndex(hero) { return hero ? trackHeroes(hero.track).indexOf(hero) : -1; }
+export function heroUnlockTotal(hero) {
+  const i = heroTrackIndex(hero);
+  return i >= 0 ? (TRACK_UNLOCK_TOTALS[i] || 0) : 0;
+}
 
 /** Pad each track out to the full 3×3 grid with locked silhouettes. */
 function padTrack(track, slots = 9) {

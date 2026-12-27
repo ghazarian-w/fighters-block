@@ -12,7 +12,7 @@
 import {
   TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, BEHAVIOR_NOTES, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
-  heroById, monsterById, heroMode,
+  heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS,
 } from "./data.js";
 import { load, save, wipe, storageAvailable } from "./store.js";
 import {
@@ -52,11 +52,31 @@ function saveNow() { clearTimeout(saveTimer); save(state); }
 function expOf(heroId) { return state.fighters[heroId]?.exp || 0; }
 function levelOf(heroId) { return expToLevel(expOf(heroId)); }
 
+function unlockedHeroIds(track) {
+  const ids = new Set();
+  let total = 0;
+  HEROES.filter((h) => h.track === track).forEach((h, i) => {
+    const need = i < 2 ? 0 : (TRACK_UNLOCK_TOTALS[i] || 0);
+    if (total >= need || expOf(h.id) > 0) { // EXP > 0: grandfathered from the old unlock system
+      ids.add(h.id);
+      total += levelOf(h.id);
+    }
+  });
+  return ids;
+}
+
+function totalLevelOf(track) {
+  const ids = unlockedHeroIds(track);
+  return HEROES.filter((h) => ids.has(h.id)).reduce((sum, h) => sum + levelOf(h.id), 0);
+}
+
 function heroUnlocked(hero) {
   if (!hero || hero.locked) return false;
-  if (expOf(hero.id) > 0) return true;
-  if (!hero.unlock) return true;
-  return levelOf(hero.unlock.hero) >= hero.unlock.level;
+  return unlockedHeroIds(hero.track).has(hero.id);
+}
+
+function trackLabel(track) {
+  return TRACKS.find((t) => t.id === track)?.label || track;
 }
 
 function monsterUnlocked(monster) {
@@ -166,13 +186,12 @@ function setFavicon(hpFrac) {
 /* ------------------------------- setup screen ------------------------------- */
 
 function unlockProgressText(hero) {
-  if (!hero.unlock) return "";
-  const base = heroById(hero.unlock.hero);
-  const lvl = levelOf(hero.unlock.hero);
-  const need = expForLevel(hero.unlock.level);
-  const have = expOf(hero.unlock.hero);
-  if (lvl >= hero.unlock.level) return "";
-  return `Locked: reach Level ${hero.unlock.level} with ${base ? base.name : "Red"} — currently Level ${lvl} (${Math.max(0, need - have)} EXP to go).`;
+  if (!hero) return "";
+  const need = heroUnlockTotal(hero);
+  if (!need) return "";
+  const total = totalLevelOf(hero.track);
+  if (total >= need) return "";
+  return `Locked: reach total ${trackLabel(hero.track)} level ${need} \u2014 currently ${total} (${need - total} to go). Level up any ${trackLabel(hero.track)} hero to raise the total.`;
 }
 
 function renderHeroGrid() {
@@ -186,13 +205,21 @@ function renderHeroGrid() {
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", String(selectedHeroSlot === hero && unlocked));
-    btn.setAttribute("aria-label", unlocked ? hero.name : `${hero.name} (locked)`);
+    const need = heroUnlockTotal(hero);
+    btn.setAttribute("aria-label", unlocked ? hero.name
+      : (hero.locked ? "? (locked)" : `Locked hero \u2014 unlocks at total ${trackLabel(hero.track)} level ${need}`));
     const img = document.createElement("img");
-    img.src = hero.preview;
+    img.src = unlocked ? hero.preview : "img/preview/0.png"; // obscured until unlocked
     img.alt = "";
     img.className = "pixelated";
-    if (hero.filter) img.style.filter = hero.filter;
+    if (unlocked && hero.filter) img.style.filter = hero.filter;
     btn.appendChild(img);
+    if (!unlocked && !hero.locked && need) {
+      const badge = document.createElement("span");
+      badge.className = "unlock-badge";
+      badge.textContent = `Lv ${need}`;
+      btn.appendChild(badge);
+    }
     btn.addEventListener("click", () => {
       selectedHeroSlot = hero;
       selectedHeroId = hero.id;
@@ -215,19 +242,21 @@ function renderHeroDetail() {
     box.innerHTML = `<h3>?</h3><p>${escapeHtml(hero.desc)}</p>`;
     return;
   }
+  if (!heroUnlocked(hero)) {
+    const need = heroUnlockTotal(hero);
+    box.innerHTML = `<h3>Locked hero</h3>
+    <div class="meta">Unlocks at total ${escapeHtml(trackLabel(hero.track))} level ${need}</div>
+    <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>
+    <p>Every level gained by any ${escapeHtml(trackLabel(hero.track))} hero raises your ${escapeHtml(trackLabel(hero.track))} total \u2014 spread the love, or pour it all into one favourite. Both work.</p>`;
+    return;
+  }
   const lvl = levelOf(hero.id);
   const exp = expOf(hero.id);
   const nextNeed = expForLevel(lvl + 1);
-  let progress = "";
-  if (hero.unlock && !heroUnlocked(hero)) progress = `<p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>`;
-  else if (hero.id === "red") {
-    const targets = HEROES.filter((h) => h.unlock && h.unlock.hero === "red" && !heroUnlocked(h));
-    if (targets.length) progress = `<p class="unlock-progress">${escapeHtml(unlockProgressText(targets[0]))}</p>`;
-  }
   box.innerHTML = `
     <h3>${escapeHtml(hero.name)} (Level ${lvl})</h3>
-    <div class="meta">${exp} EXP · next level at ${nextNeed} EXP</div>
-    <p>${escapeHtml(hero.desc)}</p>${progress}`;
+    <div class="meta">${exp} EXP \u00b7 next level at ${nextNeed} EXP \u00b7 ${escapeHtml(trackLabel(hero.track))} total level ${totalLevelOf(hero.track)}</div>
+    <p>${escapeHtml(hero.desc)}</p>`;
 }
 
 function effectiveMonsterStats(monster) {
@@ -308,7 +337,7 @@ function renderSetup() {
   document.querySelectorAll(".track-tab").forEach((tab) => {
     tab.setAttribute("aria-selected", String(tab.dataset.track === selectedTrack));
   });
-  $("trackBlurb").textContent = track ? track.blurb : "";
+  $("trackBlurb").textContent = track ? `${track.blurb} Total ${track.label} level: ${totalLevelOf(track.id)}.` : "";
   renderHeroGrid();
   renderHeroDetail();
   renderMonsterGrid();
@@ -473,14 +502,8 @@ function heal(amount = 1) {
 
 /* ----- win / lose ----- */
 
-function grantsUnlockToasts(heroIdBefore) {
-  const msgs = [];
-  for (const h of HEROES) {
-    if (h.unlock && h.unlock.hero === heroIdBefore && heroUnlocked(h) && expOf(h.id) === 0) {
-      msgs.push(`${h.name} has joined the fight!`);
-    }
-  }
-  return msgs;
+function newlyUnlockedHeroes(beforeIds) {
+  return HEROES.filter((h) => !beforeIds.has(h.id) && heroUnlocked(h));
 }
 
 function winFight() {
@@ -489,7 +512,7 @@ function winFight() {
   s.phase = "won";
   s.heroHp = clamp(s.heroHp || 0, 0, 100);
   if (!state.fighters[s.heroId]) state.fighters[s.heroId] = { exp: 0 };
-  const redLevelBefore = s.heroId === "red" ? levelOf("red") : null;
+  const unlockedBefore = new Set(HEROES.filter((h) => heroUnlocked(h)).map((h) => h.id));
   state.fighters[s.heroId].exp += s.goal;
   state.wins += 1;
 
@@ -500,7 +523,7 @@ function winFight() {
     `${hero ? hero.name : "Your hero"} defeated ${monster ? monster.name : "the monster"}! ` +
     `+${s.goal} EXP (now Level ${levelOf(s.heroId)}). The monster was never the real blocker, was it?`;
   showEndOverlaySoon();
-  const unlockMsgs = redLevelBefore !== null || s.heroId ? grantsUnlockToasts("red") : [];
+  const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => `${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`);
   saveNow();
   updateHud();
   setTimeout(() => {
@@ -802,12 +825,13 @@ function renderPlayerDrawer() {
     const lvl = levelOf(hero.id);
     const exp = expOf(hero.id);
     html += `<p><strong>${escapeHtml(hero.name)}</strong> — Level ${lvl}<br>${exp} EXP (next level at ${expForLevel(lvl + 1)} EXP)</p>`;
-    for (const h of HEROES) {
-      if (h.unlock) {
-        html += heroUnlocked(h)
-          ? `<p>✓ ${escapeHtml(h.name)} is awake and ready.</p>`
-          : `<p>${escapeHtml(unlockProgressText(h))}</p>`;
-      }
+    for (const t of TRACKS) {
+      const total = totalLevelOf(t.id);
+      const next = HEROES.filter((h) => h.track === t.id && !heroUnlocked(h))
+        .sort((a, b) => heroUnlockTotal(a) - heroUnlockTotal(b))[0];
+      html += next
+        ? `<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 next hero unlocks at total level ${heroUnlockTotal(next)} (${Math.max(0, heroUnlockTotal(next) - total)} to go). Keep levelling any ${escapeHtml(t.label)} heroes.</p>`
+        : `<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 every ${escapeHtml(t.label)} hero is awake and ready. \u2713</p>`;
     }
   }
   html += `<p>Fights won: <strong>${state.wins}</strong>`;
