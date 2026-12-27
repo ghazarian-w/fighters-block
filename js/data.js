@@ -112,6 +112,11 @@ export const HEROES = [
     preview: "img/heroes/brel.png", sprite: "img/heroes/brel.png", magicSet: "brel",
     desc: "Grand Jacques: Jacques Brel, the Belgian chansonnier who built cathedrals out of breath and consonants. Sings like every verse is a storm about to break \u2014 vintage microphone in one hand, the other conducting the weather.",
     unlock: null },
+  /* TODO: write Lord Vlad's description */
+  { id: "lord-vlad", track: "poetry", name: "Lord Vlad",
+    preview: "img/heroes/lord-vlad.png", sprite: "img/heroes/lord-vlad.png", magicSet: "lord-vlad",
+    desc: "TODO: description to be written.",
+    unlock: null },
 
   /* ---- Editing track: rework existing text ---- */
   { id: "margin", track: "editing", name: "Ms. Margin, Proofreader", mode: "edit",
