@@ -28,8 +28,8 @@ export const TRACKS = [
     blurb: "For verse: damage is dealt per line, not per word.",
     blurbFr: "Pour les vers : les dégâts se comptent par ligne, pas par mot." },
   { id: "editing", label: "Editing", labelFr: "Édition", mode: "edit",  unit: "changes",
-    blurb: "Rework existing text. New words glow green, deletions red. The text is cold, so monsters move at half speed here.",
-    blurbFr: "Retravaillez un texte existant. Les nouveautés brillent en vert, les suppressions en rouge. Le texte est froid, alors les monstres avancent deux fois moins vite ici." },
+    blurb: "Rework existing text. New words glow green, deletions red.\nThe text is cold, so monsters move at half speed here.",
+    blurbFr: "Retravaillez un texte existant. Les nouveautés brillent en vert, les suppressions en rouge.\nLe texte est froid, alors les monstres avancent deux fois moins vite ici." },
 ];
 
 /* ------------------------------ heroes ------------------------------ */
@@ -282,6 +282,8 @@ export const THEMES = {
 };
 
 /* ------------------------------ settings ------------------------------ */
+
+export const THEME_ORDER = ["1", "6", "2", "3", "4", "5", "7", "8"]; // Dark Gray second
 
 export const SPEED_OPTIONS = [
   { value: "4",    label: "Pathetic (monster ×4 slower)", labelFr: "Pathétique (monstre ×4 plus lent)" },
