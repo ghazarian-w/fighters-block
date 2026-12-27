@@ -1,0 +1,11 @@
+.git
+.view-tmp
+__pycache__
+.DS_Store
+# Dev-only server (the Docker image uses nginx instead)
+serve.py
+# Docs not needed in the web root
+README.md
+HERO_REDRAW_HANDOFF.md
+Dockerfile
+.dockerignore

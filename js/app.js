@@ -513,7 +513,8 @@ function winFight() {
   s.heroHp = clamp(s.heroHp || 0, 0, 100);
   if (!state.fighters[s.heroId]) state.fighters[s.heroId] = { exp: 0 };
   const unlockedBefore = new Set(HEROES.filter((h) => heroUnlocked(h)).map((h) => h.id));
-  state.fighters[s.heroId].exp += s.goal;
+  const expGain = s.goal * (GOAL_HINTS[s.mode]?.expPerUnit || 1);
+  state.fighters[s.heroId].exp += expGain;
   state.wins += 1;
 
   const hero = heroById(s.heroId);
@@ -521,13 +522,13 @@ function winFight() {
   $("endTitle").textContent = "Victory!";
   $("endText").textContent =
     `${hero ? hero.name : "Your hero"} defeated ${monster ? monster.name : "the monster"}! ` +
-    `+${s.goal} EXP (now Level ${levelOf(s.heroId)}). The monster was never the real blocker, was it?`;
+    `+${expGain} EXP (now Level ${levelOf(s.heroId)}). The monster was never the real blocker, was it?`;
   showEndOverlaySoon();
   const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => `${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`);
   saveNow();
   updateHud();
   setTimeout(() => {
-    toast(`Victory! +${s.goal} EXP`);
+    toast(`Victory! +${expGain} EXP`);
     unlockMsgs.forEach((m, i) => setTimeout(() => toast(m, 4200), 1400 * (i + 1)));
   }, 350);
 }

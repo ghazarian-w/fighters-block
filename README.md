@@ -24,6 +24,19 @@ just hard-refresh, Ctrl+Shift+R, after changes.)
 Opening `index.html` via `file://` mostly works, but ES modules require
 http(s) in some browsers, so a local server (or GitHub Pages) is recommended.
 
+## Hosting with Docker
+
+The site is plain static files served by nginx — no build step:
+
+```sh
+docker build -t fighters-block .
+docker run -d --name fighters-block -p 8080:80 fighters-block
+```
+
+Then open `http://<your-server>:8080`. To deploy updates, rebuild the image
+and recreate the container; nginx sends `Cache-Control: no-cache` so browsers
+always revalidate (hero art is replaced in place between deploys).
+
 ## Layout
 
 | File | What it is |
@@ -51,7 +64,8 @@ http(s) in some browsers, so a local server (or GitHub Pages) is recommended.
 
 Progress never goes backwards within a fight: deleting text can't heal the
 monster. Typing heals you +1 HP (cap 100) while the fight is running and
-unpaused. Winning grants the goal as EXP, using the original
+unpaused. Winning grants EXP per goal unit (words 1, lines 10, haikus 10,
+word changes 1), using the original
 `expToLevel` curve. Heroes unlock by track total level (the summed levels
 of a track's unlocked heroes): the first two in each track are free, then
 7 / 13 / 19 / 25 / 36 / 47 / 58 — the setup screen shows each locked slot's

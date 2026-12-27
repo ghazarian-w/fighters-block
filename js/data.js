@@ -306,8 +306,8 @@ export const SIZE_OPTIONS = [
 ];
 
 export const GOAL_HINTS = {
-  words: { unit: "words",   label: "words",   suggested: "500" },
-  lines: { unit: "lines",   label: "lines",   suggested: "20" },
-  haiku: { unit: "haikus",  label: "haikus (5-7-5)", suggested: "3" },
-  edit:  { unit: "changes", label: "word changes", suggested: "50" },
+  words: { unit: "words",   label: "words",   suggested: "500", expPerUnit: 1 },
+  lines: { unit: "lines",   label: "lines",   suggested: "20", expPerUnit: 10 },
+  haiku: { unit: "haikus",  label: "haikus (5-7-5)", suggested: "3", expPerUnit: 10 },
+  edit:  { unit: "changes", label: "word changes", suggested: "50", expPerUnit: 1 },
 };
