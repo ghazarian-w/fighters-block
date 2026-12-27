@@ -58,7 +58,7 @@ button { font: inherit; cursor: pointer; }
   padding: 6px 20px; opacity: .65;
 }
 .track-tab[aria-selected="true"] { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.track-blurb { text-align: center; margin: 10px 16px 0; opacity: .8; font-style: italic; }
+.track-blurb { text-align: center; margin: 10px 16px 0; opacity: .8; font-style: italic; white-space: pre-line; }
 
 .setup-main {
   display: grid;

@@ -37,6 +37,14 @@ Then open `http://<your-server>:8080`. To deploy updates, rebuild the image
 and recreate the container; nginx sends `Cache-Control: no-cache` so browsers
 always revalidate (hero art is replaced in place between deploys).
 
+## Languages (EN / FR)
+
+The setup screen's footer has a language button (bottom of the home page)
+toggling the whole game between English and French; the choice persists in
+settings (`lang`). `whatis.html` / `credits.html` have `-fr` counterparts,
+linked from the footer in whichever language is active. Hero/monster names
+stay the same in both languages; descriptions and UI strings are translated.
+
 ## Layout
 
 | File | What it is |

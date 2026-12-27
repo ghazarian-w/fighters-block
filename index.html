@@ -21,42 +21,42 @@
   <main id="setupView">
     <header class="setup-header">
       <h1>Fighter's Block!</h1>
-      <p>Write to hurt the monster — before it knocks you out.</p>
+      <p data-fr="Écrivez pour blesser le monstre — avant qu’il ne vous mette K.O.">Write to hurt the monster — before it knocks you out.</p>
     </header>
 
-    <div class="track-tabs" role="tablist" aria-label="Writing track">
+    <div class="track-tabs" role="tablist" aria-label="Writing track" data-fr-aria="Parcours d’écriture">
       <button type="button" class="track-tab" role="tab" data-track="prose" aria-selected="true">Prose</button>
-      <button type="button" class="track-tab" role="tab" data-track="poetry" aria-selected="false">Poetry</button>
-      <button type="button" class="track-tab" role="tab" data-track="editing" aria-selected="false">Editing</button>
+      <button type="button" class="track-tab" role="tab" data-track="poetry" aria-selected="false" data-fr="Poésie">Poetry</button>
+      <button type="button" class="track-tab" role="tab" data-track="editing" aria-selected="false" data-fr="Édition">Editing</button>
     </div>
     <p class="track-blurb" id="trackBlurb"></p>
 
     <div class="setup-main">
-      <section class="side-panel" aria-label="Choose your fighter">
-        <h2>Heroes</h2>
+      <section class="side-panel" aria-label="Choose your fighter" data-fr-aria="Choisissez votre héros">
+        <h2 data-fr="Héros">Heroes</h2>
         <div class="slot-grid" id="heroGrid" role="radiogroup" aria-label="Heroes"></div>
         <div class="detail-box" id="heroDetail"></div>
       </section>
 
-      <section class="vs-box" aria-label="Set your goal and fight">
-        <div class="versus">Versus</div>
+      <section class="vs-box" aria-label="Set your goal and fight" data-fr-aria="Fixez votre objectif et combattez">
+        <div class="versus" data-fr="Contre">Versus</div>
         <div class="shout-wrap">
         <form id="fightForm" class="shout-bubble">
           <label class="goal-row" for="goalInput">
-            Reach
+            <span data-fr="Atteignez">Reach</span>
             <input id="goalInput" type="number" inputmode="numeric" min="1"
                    max="100000" step="1" required>
-            <span id="goalUnit">words</span> before the monster knocks you out.
+            <span id="goalUnit">words</span> <span data-fr="avant que le monstre ne vous mette K.O.">before the monster knocks you out.</span>
           </label>
           <p class="goal-hint" id="goalHint"></p>
-          <button type="submit" class="fight-btn" id="fightBtn">Fight!</button>
+          <button type="submit" class="fight-btn" id="fightBtn" data-fr="Combattre !">Fight!</button>
         </form>
         <div class="shout-tail" aria-hidden="true"></div>
         </div>
       </section>
 
-      <section class="side-panel" aria-label="Choose your monster">
-        <h2>Monsters</h2>
+      <section class="side-panel" aria-label="Choose your monster" data-fr-aria="Choisissez votre monstre">
+        <h2 data-fr="Monstres">Monsters</h2>
         <div class="slot-grid" id="monsterGrid" role="radiogroup" aria-label="Monsters"></div>
         <div class="detail-box" id="monsterDetail"></div>
       </section>
@@ -64,10 +64,11 @@
 
     <footer class="setup-footer">
       <span class="resume-note" id="resumeNote" hidden></span>
-      <a href="whatis.html">What is Fighter's Block?</a>
-      <a href="credits.html">Credits &amp; Help</a>
-      <button type="button" id="setupDownload" class="tool-btn">Download my text</button>
-      <button type="button" id="setupSettingsBtn" class="tool-btn">Settings</button>
+      <a href="whatis.html" data-fr="Qu’est-ce que Fighter’s Block ?" data-fr-href="whatis-fr.html">What is Fighter's Block?</a>
+      <a href="credits.html" data-fr="Crédits &amp; Aide" data-fr-href="credits-fr.html">Credits &amp; Help</a>
+      <button type="button" id="setupDownload" class="tool-btn" data-fr="Télécharger mon texte">Download my text</button>
+      <button type="button" id="setupSettingsBtn" class="tool-btn" data-fr="Paramètres">Settings</button>
+      <button type="button" id="langToggle" class="tool-btn">Français</button>
     </footer>
   </main>
 
@@ -79,16 +80,16 @@
         <span id="hudMonsterHp">0</span>/<span id="hudMonsterTotal">0</span>
         &nbsp;·&nbsp;
         <span id="hudHeroName">Fighter</span>: <span id="hudHeroHp">100</span>/100
-        <span id="pausedNote" hidden>(paused)</span>
+        <span id="pausedNote" hidden data-fr="(pause)">(paused)</span>
       </div>
-      <nav class="toolbar" aria-label="Fight tools">
-        <button type="button" class="tool-btn" id="pauseBtn" aria-pressed="false" title="Pause / resume the monster — Ctrl+Alt+P (or just P when you are not typing)">Pause <span class="kbd">Ctrl+Alt+P</span></button>
-        <button type="button" class="tool-btn" id="focusBtn" aria-pressed="false" title="Hide the stage and fighters — the bars and numbers stay. Ctrl+Alt+F (or just F when you are not typing)">Focus <span class="kbd">Ctrl+Alt+F</span></button>
-        <button type="button" class="tool-btn" id="playerBtn" title="Level, EXP and monster options">Player</button>
-        <button type="button" class="tool-btn" id="settingsBtn" title="Monster speed, fonts, themes">Settings</button>
-        <button type="button" class="tool-btn" id="downloadBtn" title="Save your writing as a .txt file">Download</button>
-        <button type="button" class="tool-btn" id="importBtn" title="Open a .txt file into the editor">Import</button>
-        <input type="file" id="importInput" accept=".txt,text/plain" class="sr-only" aria-label="Import a text file">
+      <nav class="toolbar" aria-label="Fight tools" data-fr-aria="Outils de combat">
+        <button type="button" class="tool-btn" id="pauseBtn" aria-pressed="false" title="Pause / resume the monster — Ctrl+Alt+P (or just P when you are not typing)" data-fr-title="Mettre le monstre en pause / reprendre — Ctrl+Alt+P (ou P seul quand vous ne tapez pas)">Pause <span class="kbd">Ctrl+Alt+P</span></button>
+        <button type="button" class="tool-btn" id="focusBtn" aria-pressed="false" title="Hide the stage and fighters — the bars and numbers stay. Ctrl+Alt+F (or just F when you are not typing)" data-fr-title="Masquer la scène et les combattants — les barres et les chiffres restent. Ctrl+Alt+F (ou F seul quand vous ne tapez pas)"><span data-fr="Concentration">Focus</span> <span class="kbd">Ctrl+Alt+F</span></button>
+        <button type="button" class="tool-btn" id="playerBtn" title="Level, EXP and monster options" data-fr="Joueur" data-fr-title="Niveau, EXP et options du monstre">Player</button>
+        <button type="button" class="tool-btn" id="settingsBtn" title="Monster speed, fonts, themes" data-fr="Paramètres" data-fr-title="Vitesse et force du monstre, polices, thèmes">Settings</button>
+        <button type="button" class="tool-btn" id="downloadBtn" title="Save your writing as a .txt file" data-fr="Télécharger" data-fr-title="Enregistrer votre texte en fichier .txt">Download</button>
+        <button type="button" class="tool-btn" id="importBtn" title="Open a .txt file into the editor" data-fr="Importer" data-fr-title="Ouvrir un fichier .txt dans l’éditeur">Import</button>
+        <input type="file" id="importInput" accept=".txt,text/plain" class="sr-only" aria-label="Import a text file" data-fr-aria="Importer un fichier texte">
       </nav>
     </header>
 
@@ -106,17 +107,17 @@
     <div class="work-area">
       <div class="editor-wrap">
         <div class="editor-column">
-          <label class="sr-only" for="editor">Your writing</label>
+          <label class="sr-only" for="editor" data-fr="Votre texte">Your writing</label>
           <textarea id="editor" spellcheck="true"
             placeholder="Hello, adventurer! Reach your goal to defeat the enemy, before you run out of HP."></textarea>
-          <section class="diff-view" id="diffView" hidden aria-label="Diff against the original text">
-            <h3>Changes vs. original <span id="diffChurn"></span></h3>
+          <section class="diff-view" id="diffView" hidden aria-label="Diff against the original text" data-fr-aria="Diff par rapport au texte original">
+            <h3><span data-fr="Changements par rapport à l’original">Changes vs. original</span> <span id="diffChurn"></span></h3>
             <div id="diffContent"></div>
           </section>
         </div>
       </div>
-      <aside class="side-tools" id="syllablePanel" hidden aria-label="Syllable counter">
-        <h3>Syllable counter</h3>
+      <aside class="side-tools" id="syllablePanel" hidden aria-label="Syllable counter" data-fr-aria="Compteur de syllabes">
+        <h3 data-fr="Compteur de syllabes">Syllable counter</h3>
         <p class="note" id="syllableNote"></p>
         <div id="syllableList"></div>
       </aside>
@@ -124,35 +125,35 @@
   </main>
 
   <!-- ================= DRAWERS ================= -->
-  <aside class="drawer" id="settingsDrawer" aria-label="Settings" aria-hidden="true">
-    <button type="button" class="tool-btn close-drawer" data-close-drawers>Close</button>
-    <h2>Settings</h2>
-    <label for="speedSelect">Monster speed</label>
+  <aside class="drawer" id="settingsDrawer" aria-label="Settings" aria-hidden="true" data-fr-aria="Paramètres">
+    <button type="button" class="tool-btn close-drawer" data-close-drawers data-fr="Fermer">Close</button>
+    <h2 data-fr="Paramètres">Settings</h2>
+    <label for="speedSelect" data-fr="Vitesse du monstre">Monster speed</label>
     <select id="speedSelect"></select>
-    <label for="attackSelect">Monster attack</label>
+    <label for="attackSelect" data-fr="Attaque du monstre">Monster attack</label>
     <select id="attackSelect"></select>
-    <label for="fontSelect">Font</label>
+    <label for="fontSelect" data-fr="Police">Font</label>
     <select id="fontSelect"></select>
-    <label for="sizeSelect">Text size</label>
+    <label for="sizeSelect" data-fr="Taille du texte">Text size</label>
     <select id="sizeSelect"></select>
     <label for="themeSelect">Theme</label>
     <select id="themeSelect"></select>
-    <label for="wideSelect">Display</label>
+    <label for="wideSelect" data-fr="Affichage">Display</label>
     <select id="wideSelect">
-      <option value="narrow">Narrow</option>
-      <option value="wide">Widescreen</option>
+      <option value="narrow" data-fr="Étroite">Narrow</option>
+      <option value="wide" data-fr="Panoramique">Widescreen</option>
     </select>
-    <p class="note">Speed and attack multiply the chosen monster's own values, so each monster keeps its character at any setting.</p>
+    <p class="note" data-fr="La vitesse et l’attaque multiplient les propres valeurs du monstre choisi, pour que chaque monstre garde son caractère à tous les réglages.">Speed and attack multiply the chosen monster's own values, so each monster keeps its character at any setting.</p>
   </aside>
 
-  <aside class="drawer" id="playerDrawer" aria-label="Player" aria-hidden="true">
-    <button type="button" class="tool-btn close-drawer" data-close-drawers>Close</button>
-    <h2>Player</h2>
+  <aside class="drawer" id="playerDrawer" aria-label="Player" aria-hidden="true" data-fr-aria="Joueur">
+    <button type="button" class="tool-btn close-drawer" data-close-drawers data-fr="Fermer">Close</button>
+    <h2 data-fr="Joueur">Player</h2>
     <div id="playerStats"></div>
-    <button type="button" class="drawer-link" id="newMonsterBtn">New monster (keep writing)</button>
-    <button type="button" class="drawer-link" id="newClearBtn">New monster + clear page</button>
-    <button type="button" class="drawer-link" id="copyTextBtn">Copy text to clipboard</button>
-    <button type="button" class="drawer-link danger" id="resetSaveBtn">Erase all saved progress…</button>
+    <button type="button" class="drawer-link" id="newMonsterBtn" data-fr="Nouveau monstre (continuer à écrire)">New monster (keep writing)</button>
+    <button type="button" class="drawer-link" id="newClearBtn" data-fr="Nouveau monstre + page vide">New monster + clear page</button>
+    <button type="button" class="drawer-link" id="copyTextBtn" data-fr="Copier le texte dans le presse-papiers">Copy text to clipboard</button>
+    <button type="button" class="drawer-link danger" id="resetSaveBtn" data-fr="Effacer toute la progression…">Erase all saved progress…</button>
   </aside>
 
   <!-- ================= END OVERLAY / TOAST ================= -->
@@ -161,9 +162,9 @@
       <h2 id="endTitle">Victory!</h2>
       <p id="endText"></p>
       <div class="row-btns">
-        <button type="button" class="tool-btn" id="endDownloadBtn">Download text</button>
-        <button type="button" class="tool-btn" id="endKeepWritingBtn">Keep writing</button>
-        <button type="button" class="tool-btn" id="endNewMonsterBtn">New monster</button>
+        <button type="button" class="tool-btn" id="endDownloadBtn" data-fr="Télécharger le texte">Download text</button>
+        <button type="button" class="tool-btn" id="endKeepWritingBtn" data-fr="Continuer à écrire">Keep writing</button>
+        <button type="button" class="tool-btn" id="endNewMonsterBtn" data-fr="Nouveau monstre">New monster</button>
       </div>
     </div>
   </div>
