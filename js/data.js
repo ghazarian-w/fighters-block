@@ -26,7 +26,7 @@ export const TRACKS = [
   { id: "poetry",  label: "Poetry",  mode: "lines", unit: "lines",
     blurb: "For verse: damage is dealt per line, not per word." },
   { id: "editing", label: "Editing", mode: "edit",  unit: "changes",
-    blurb: "Rework existing text. New words glow green, deletions red." },
+    blurb: "Rework existing text. New words glow green, deletions red. The text is cold, so monsters move at half speed here." },
 ];
 
 /* ------------------------------ heroes ------------------------------ */
@@ -304,6 +304,11 @@ export const SIZE_OPTIONS = [
   { value: "24px", label: "Larger" },
   { value: "28px", label: "Huge" },
 ];
+
+/** Editing is slower, deliberate work compared with drafting — and the text
+ *  is cold. In edit fights every monster's attack interval is multiplied by
+ *  this factor (half as many attacks), so editing isn't fought at drafting pace. */
+export const MONSTER_EDIT_INTERVAL_MULT = 2;
 
 export const GOAL_HINTS = {
   words: { unit: "words",   label: "words",   suggested: "500", expPerUnit: 1 },

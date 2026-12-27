@@ -65,7 +65,8 @@ always revalidate (hero art is replaced in place between deploys).
 Progress never goes backwards within a fight: deleting text can't heal the
 monster. Typing heals you +1 HP (cap 100) while the fight is running and
 unpaused. Winning grants EXP per goal unit (words 1, lines 10, haikus 10,
-word changes 1), using the original
+word changes 1); in Editing fights monster intervals are doubled —
+the text is cold, and editing is slower work than drafting — using the original
 `expToLevel` curve. Heroes unlock by track total level (the summed levels
 of a track's unlocked heroes): the first two in each track are free, then
 7 / 13 / 19 / 25 / 36 / 47 / 58 — the setup screen shows each locked slot's

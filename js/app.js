@@ -12,7 +12,7 @@
 import {
   TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, BEHAVIOR_NOTES, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
-  heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS,
+  heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT,
 } from "./data.js";
 import { load, save, wipe, storageAvailable } from "./store.js";
 import {
@@ -225,6 +225,7 @@ function renderHeroGrid() {
       selectedHeroId = hero.id;
       renderHeroGrid();
       renderHeroDetail();
+      renderMonsterDetail();
       syncFightBtn();
       if (unlocked) syncGoalHint();
     });
@@ -259,8 +260,10 @@ function renderHeroDetail() {
     <p>${escapeHtml(hero.desc)}</p>`;
 }
 
-function effectiveMonsterStats(monster) {
-  const interval = Math.round((monster.interval || 1000) * parseFloat(state.settings.speedMul || "1"));
+function effectiveMonsterStats(monster, mode) {
+  const m = mode || session()?.mode || "words";
+  const slow = m === "edit" ? MONSTER_EDIT_INTERVAL_MULT : 1; // cold text: monsters crawl in Editing
+  const interval = Math.round((monster.interval || 1000) * parseFloat(state.settings.speedMul || "1") * slow);
   const damage = Math.max(1, Math.round((monster.damage || 1) * parseFloat(state.settings.attackMul || "1")));
   return { interval, damage };
 }
@@ -301,8 +304,12 @@ function renderMonsterDetail() {
     box.innerHTML = `<h3>?</h3><p>${escapeHtml(monster.desc)}</p>`;
     return;
   }
-  const { interval, damage } = effectiveMonsterStats(monster);
+  const heroModeNow = heroMode(heroById(selectedHeroId));
+  const { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
   let lockNote = "";
+  if (heroModeNow === "edit") {
+    lockNote += `<p class="unlock-progress">Cold text: in this Editing fight the monster attacks half as often.</p>`;
+  }
   if (!monsterUnlocked(monster)) {
     lockNote = `<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`;
   }
@@ -417,6 +424,7 @@ function effectiveIntervalMs() {
   const monster = monsterById(s.monsterId);
   if (!monster) return 1000;
   let ms = (monster.interval || 1000) * parseFloat(state.settings.speedMul || "1");
+  if (s.mode === "edit") ms *= MONSTER_EDIT_INTERVAL_MULT; // cold text slows the monster
   if (monster.behavior === "enrage") {
     const frac = s.goal > 0 ? Math.max(0, s.goal - (s.progress || 0)) / s.goal : 0;
     ms *= 0.25 + 0.75 * frac; // four times faster near death
@@ -837,7 +845,7 @@ function renderPlayerDrawer() {
   }
   html += `<p>Fights won: <strong>${state.wins}</strong>`;
   if (monster && !monster.locked) {
-    const { interval, damage } = effectiveMonsterStats(monster);
+    const { interval, damage } = effectiveMonsterStats(monster, s ? s.mode : heroMode(hero));
     html += `<br>Facing: <strong>${escapeHtml(monster.name)}</strong> — every ${(interval / 1000).toFixed(1)}s, ${damage} damage`;
   }
   html += `</p>`;
