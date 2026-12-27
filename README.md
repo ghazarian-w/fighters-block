@@ -55,10 +55,13 @@ Witch at 16 ≈ 2,498 EXP — the setup screen now shows progress toward both).
 
 Defined in `js/data.js` with a tick *behaviour* implemented in `js/app.js`:
 
-- `steady` — attacks on schedule, typing or not (Not-A-Block, Dozer)
-- `pauseWhileTyping` — only strikes after your typing goes quiet (Sentry)
-- `idleStrikes` — doubles damage after a few idle seconds (Lurker)
-- `enrage` — attacks up to 4× faster as its HP falls (Mirror)
+- `steady` — attacks on schedule, typing or not (Not-A-Block, Ink Slime)
+- `pauseWhileTyping` — only strikes after your typing goes quiet (Dark Knight)
+- `idleStrikes` — doubles damage after a few idle seconds (Paper Golem)
+- `enrage` — attacks up to 4× faster as its HP falls (Purple Griffin)
+
+Opening Player/Settings or using Download/Import pauses the fight automatically.
+Shortcuts: Ctrl+Alt+P pause/resume, Ctrl+Alt+F focus mode (bare P/F also work outside the editor).
 
 Settings speed/attack are multipliers on each monster's own values.
 

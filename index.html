@@ -40,7 +40,8 @@
 
       <section class="vs-box" aria-label="Set your goal and fight">
         <div class="versus">Versus</div>
-        <form id="fightForm">
+        <div class="shout-wrap">
+        <form id="fightForm" class="shout-bubble">
           <label class="goal-row" for="goalInput">
             Reach
             <input id="goalInput" type="number" inputmode="numeric" min="1"
@@ -50,6 +51,8 @@
           <p class="goal-hint" id="goalHint"></p>
           <button type="submit" class="fight-btn" id="fightBtn">Fight!</button>
         </form>
+        <div class="shout-tail" aria-hidden="true"></div>
+        </div>
       </section>
 
       <section class="side-panel" aria-label="Choose your monster">
@@ -79,8 +82,8 @@
         <span id="pausedNote" hidden>(paused)</span>
       </div>
       <nav class="toolbar" aria-label="Fight tools">
-        <button type="button" class="tool-btn" id="pauseBtn" aria-pressed="false" title="Pause the monster (P)">Pause</button>
-        <button type="button" class="tool-btn" id="focusBtn" aria-pressed="false" title="Hide the stage and bars (F)">Focus</button>
+        <button type="button" class="tool-btn" id="pauseBtn" aria-pressed="false" title="Pause / resume the monster — Ctrl+Alt+P (or just P when you are not typing)">Pause <span class="kbd">Ctrl+Alt+P</span></button>
+        <button type="button" class="tool-btn" id="focusBtn" aria-pressed="false" title="Hide the stage and fighters — the bars and numbers stay. Ctrl+Alt+F (or just F when you are not typing)">Focus <span class="kbd">Ctrl+Alt+F</span></button>
         <button type="button" class="tool-btn" id="playerBtn" title="Level, EXP and monster options">Player</button>
         <button type="button" class="tool-btn" id="settingsBtn" title="Monster speed, fonts, themes">Settings</button>
         <button type="button" class="tool-btn" id="downloadBtn" title="Save your writing as a .txt file">Download</button>

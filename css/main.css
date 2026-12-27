@@ -95,23 +95,41 @@ button { font: inherit; cursor: pointer; }
 .detail-box .unlock-progress { font-size: 14px; opacity: .8; margin-top: 6px; }
 .detail-box p { margin: 4px 0 0; line-height: 1.45; }
 
-.vs-box { text-align: center; padding-top: 54px; min-width: 220px; }
-.vs-box .versus { font-family: "Chewy", cursive; font-size: 38px; margin-bottom: 18px; }
+.vs-box { text-align: center; padding-top: 40px; min-width: 252px; }
+.vs-box .versus {
+  font-family: "Chewy", cursive; font-size: 42px; margin-bottom: 14px;
+  color: var(--accent); transform: rotate(-4deg);
+  text-shadow: 3px 3px 0 var(--ink); letter-spacing: 2px;
+}
+.shout-wrap { position: relative; filter: drop-shadow(5px 6px 0 rgba(17,17,17,.9)); }
+.shout-bubble {
+  background: var(--paper); color: var(--ink);
+  padding: 32px 36px 28px; transform: rotate(-1.5deg);
+  clip-path: polygon(3% 9%, 7% 2%, 13% 6%, 19% 1%, 26% 5%, 33% 0%, 40% 4%, 47% 1%, 54% 5%, 61% 0%, 68% 4%, 75% 1%, 82% 5%, 88% 2%, 94% 6%, 98% 11%, 95% 17%, 99% 23%, 96% 29%, 100% 35%, 97% 42%, 100% 48%, 96% 54%, 100% 61%, 97% 67%, 100% 73%, 96% 79%, 99% 85%, 95% 91%, 97% 96%, 93% 93%, 88% 99%, 81% 95%, 75% 100%, 68% 96%, 61% 100%, 54% 95%, 47% 99%, 40% 95%, 33% 100%, 26% 96%, 19% 99%, 13% 94%, 7% 98%, 3% 92%, 5% 85%, 1% 79%, 4% 72%, 0% 66%, 4% 59%, 1% 52%, 4% 45%, 0% 38%, 4% 31%, 1% 24%, 5% 16%);
+}
+.shout-tail {
+  position: absolute; left: 42%; bottom: -15px; width: 36px; height: 22px;
+  background: var(--paper); transform: rotate(-10deg);
+  clip-path: polygon(0 0, 100% 0, 32% 100%);
+}
 .goal-row { font-family: "Merriweather", serif; font-size: 17px; line-height: 1.5; }
 .goal-row input {
   width: 110px; font: inherit; text-align: center;
   background: transparent; color: inherit;
-  border: none; border-bottom: 2px dashed var(--accent);
+  border: none; border-bottom: 3px dashed var(--accent); font-weight: 700;
 }
 .goal-row input:invalid { border-bottom-color: var(--accent); }
 .fight-btn {
-  margin-top: 16px;
-  font-family: "Chewy", cursive; font-size: 30px;
-  background: var(--accent); color: #fff; border: none; border-radius: 12px;
-  padding: 10px 38px; box-shadow: 0 4px 0 #7a161b;
+  margin-top: 18px;
+  font-family: "Chewy", cursive; font-size: 36px;
+  text-transform: uppercase; letter-spacing: 3px;
+  background: var(--accent); color: #fff;
+  border: 3px solid #141414; border-radius: 8px;
+  padding: 10px 42px; box-shadow: 6px 6px 0 #141414;
+  transform: rotate(-2deg) skewX(-4deg);
 }
-.fight-btn:hover { filter: brightness(1.1); }
-.fight-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a161b; }
+.fight-btn:hover { filter: brightness(1.12); transform: rotate(-2deg) skewX(-4deg) scale(1.06); }
+.fight-btn:active { transform: translate(5px, 5px) rotate(-2deg) skewX(-4deg); box-shadow: 1px 1px 0 #141414; }
 .fight-btn:disabled { opacity: .45; cursor: not-allowed; }
 .goal-hint { font-size: 13px; opacity: .7; margin-top: 8px; }
 
@@ -138,6 +156,11 @@ button { font: inherit; cursor: pointer; }
 }
 .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
 .tool-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.kbd {
+  font-family: inherit; font-size: 11px; font-weight: 700;
+  border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: .7;
+  vertical-align: 1px; white-space: nowrap;
+}
 
 .stage {
   position: relative; height: 210px;
@@ -172,19 +195,19 @@ button { font: inherit; cursor: pointer; }
 .bar-track + .bar-track { margin-top: 3px; }
 .bar-fill { height: 100%; width: 100%; transition: width .35s linear, background-color .35s; }
 
+#fightView { display: flex; flex-direction: column; height: 100dvh; }
 .work-area {
-  display: flex; gap: 0; height: calc(100dvh - 210px - 15px - 15px - 57px);
+  display: flex; gap: 0; flex: 1; min-height: 0;
   background: var(--paper);
 }
-body.wide .work-area { }
 .editor-wrap {
-  flex: 1 1 auto; min-width: 0; display: flex; justify-content: center;
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; justify-content: center;
 }
-.editor-column { width: 100%; max-width: var(--editor-max); display: flex; flex-direction: column; }
+.editor-column { width: 100%; max-width: var(--editor-max); min-height: 0; display: flex; flex-direction: column; }
 body.wide .editor-column { max-width: none; }
 
 textarea#editor {
-  flex: 1; width: 100%; resize: none; border: none; outline: none;
+  flex: 1; min-height: 0; width: 100%; resize: none; border: none; outline: none;
   background: transparent; color: var(--ink);
   font-family: "Roboto", sans-serif; font-size: 17px; line-height: 1.6;
   padding: 18px 34px 30px;
@@ -228,9 +251,10 @@ textarea#editor::placeholder { opacity: .55; }
 .diff-view ins { background: var(--ins-bg); color: var(--ins-ink); text-decoration: none; border-radius: 3px; padding: 0 1px; }
 .diff-view del { background: var(--del-bg); color: var(--del-ink); text-decoration: line-through; border-radius: 3px; padding: 0 1px; }
 
-/* focus (minimized) mode */
-body.focus .stage, body.focus .bars, body.focus .fight-header .hp-readout { display: none; }
-body.focus .work-area { height: calc(100dvh - 57px); }
+/* focus mode: hide the stage and fighters, keep slim bars + HP numbers */
+body.focus .stage { display: none; }
+body.focus .bar-track { height: 6px; }
+body.focus .bar-track + .bar-track { margin-top: 2px; }
 body.focus .side-tools, body.focus .diff-view { display: none; }
 
 /* ---------------- drawers ---------------- */
@@ -291,8 +315,7 @@ body.focus .side-tools, body.focus .diff-view { display: none; }
   .stage { height: 150px; }
   .stage .sprite { width: 80px; height: 80px; bottom: 10px; }
   .stage .magic { display: none; }
-  .work-area { flex-direction: column; height: auto; }
-  body.fighting .work-area { height: calc(100dvh - 150px - 33px - 57px); }
+  .work-area { flex-direction: column; }
   .side-tools { width: 100%; border-left: none; border-top: 2px solid var(--ink); max-height: 30dvh; }
   textarea#editor { padding: 14px 18px 24px; }
 }

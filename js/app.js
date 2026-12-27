@@ -10,7 +10,7 @@
  */
 
 import {
-  TRACKS, HERO_GRID, MONSTER_GRID, THEMES, BEHAVIOR_NOTES, GOAL_HINTS,
+  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, BEHAVIOR_NOTES, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
   heroById, monsterById, heroMode,
 } from "./data.js";
@@ -30,6 +30,8 @@ let state = load();
 let selectedTrack = "prose";
 let selectedHeroId = "red";
 let selectedMonsterId = "notablock";
+let selectedHeroSlot = HERO_GRID["prose"][0];
+let selectedMonsterSlot = MONSTER_GRID[0];
 let goalDirty = false;
 let paused = false;
 let tickTimer = null;
@@ -71,6 +73,44 @@ function toast(msg, ms = 3200) {
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+/* ------------------------------- pause / focus ------------------------------- */
+
+function updatePauseBtn() {
+  $("pauseBtn").innerHTML = `${paused ? "Resume" : "Pause"} <span class="kbd">Ctrl+Alt+P</span>`;
+  $("pauseBtn").setAttribute("aria-pressed", String(paused));
+}
+
+function setPaused(v, announce = true) {
+  paused = v;
+  const s = session();
+  if (s) { s.paused = v; saveSoon(); }
+  updatePauseBtn();
+  updateHud();
+  if (announce && !document.hidden) toast(v ? "Paused. The monster waits (uncharacteristically patient)." : "Fight on!");
+}
+
+function togglePause() {
+  if (!session() || $("fightView").hidden) return;
+  setPaused(!paused);
+}
+
+/** Pause automatically when a menu / file dialog opens mid-fight. Returns true if it paused. */
+function autoPause(reason) {
+  const s = session();
+  if (!s || s.phase !== "fighting" || paused) return false;
+  setPaused(true, false);
+  toast(`Paused ${reason} — press Resume (Ctrl+Alt+P) when you're back.`, 4200);
+  return true;
+}
+
+function toggleFocusMode() {
+  if ($("fightView").hidden) return;
+  const on = document.body.classList.toggle("focus");
+  $("focusBtn").setAttribute("aria-pressed", String(on));
+  if (on) editor.focus();
+  toast(on ? "Focus mode: just the bars and numbers. Ctrl+Alt+F to restore the stage." : "Focus mode off.", 2200);
 }
 
 /* ------------------------------- settings ------------------------------- */
@@ -145,7 +185,7 @@ function renderHeroGrid() {
     btn.type = "button";
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", String(selectedHeroId === hero.id && unlocked));
+    btn.setAttribute("aria-checked", String(selectedHeroSlot === hero && unlocked));
     btn.setAttribute("aria-label", unlocked ? hero.name : `${hero.name} (locked)`);
     const img = document.createElement("img");
     img.src = hero.preview;
@@ -154,6 +194,7 @@ function renderHeroGrid() {
     if (hero.filter) img.style.filter = hero.filter;
     btn.appendChild(img);
     btn.addEventListener("click", () => {
+      selectedHeroSlot = hero;
       selectedHeroId = hero.id;
       renderHeroGrid();
       renderHeroDetail();
@@ -165,7 +206,9 @@ function renderHeroGrid() {
 }
 
 function renderHeroDetail() {
-  const hero = heroById(selectedHeroId) || HERO_GRID[selectedTrack].find((h) => !h.locked);
+  const hero = (selectedHeroSlot && HERO_GRID[selectedTrack].includes(selectedHeroSlot))
+    ? selectedHeroSlot
+    : (HERO_GRID[selectedTrack].find((h) => h.id === selectedHeroId) || HERO_GRID[selectedTrack][0]);
   const box = $("heroDetail");
   if (!hero) { box.innerHTML = ""; return; }
   if (hero.locked) {
@@ -202,7 +245,7 @@ function renderMonsterGrid() {
     btn.type = "button";
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", String(selectedMonsterId === monster.id && unlocked));
+    btn.setAttribute("aria-checked", String(selectedMonsterSlot === monster && unlocked));
     btn.setAttribute("aria-label", unlocked ? monster.name : `${monster.name} (locked)`);
     const img = document.createElement("img");
     img.src = monster.preview;
@@ -211,6 +254,7 @@ function renderMonsterGrid() {
     if (monster.filter) img.style.filter = monster.filter;
     btn.appendChild(img);
     btn.addEventListener("click", () => {
+      selectedMonsterSlot = monster;
       selectedMonsterId = monster.id;
       renderMonsterGrid();
       renderMonsterDetail();
@@ -221,7 +265,7 @@ function renderMonsterGrid() {
 }
 
 function renderMonsterDetail() {
-  const monster = monsterById(selectedMonsterId) || MONSTER_GRID.find((m) => !m.locked);
+  const monster = selectedMonsterSlot || MONSTER_GRID[0];
   const box = $("monsterDetail");
   if (!monster) { box.innerHTML = ""; return; }
   if (monster.locked) {
@@ -628,8 +672,7 @@ function showFight() {
   ms.style.opacity = "1";
 
   paused = !!s.paused;
-  $("pauseBtn").textContent = paused ? "Resume" : "Pause";
-  $("pauseBtn").setAttribute("aria-pressed", String(paused));
+  updatePauseBtn();
 
   applySettings();
   refreshModePanels();
@@ -742,6 +785,7 @@ function toggleDrawer(id) {
   const willOpen = !el.classList.contains("open");
   closeDrawers();
   if (willOpen) {
+    autoPause("while the menu is open");
     el.classList.add("open");
     el.setAttribute("aria-hidden", "false");
     if (id === "playerDrawer") renderPlayerDrawer();
@@ -778,6 +822,7 @@ function renderPlayerDrawer() {
 /* ------------------------------- download / import / copy ------------------------------- */
 
 function downloadText() {
+  const wasPaused = autoPause("to save your text");
   const s = session();
   const name = s ? `fighters-block-${s.mode}.txt` : "fighters-block.txt";
   const blob = new Blob([editor.value || state.text || ""], { type: "text/plain;charset=utf-8" });
@@ -789,7 +834,7 @@ function downloadText() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast("Saved your text as " + name);
+  toast(wasPaused ? `Saved your text as ${name}. Fight paused — Resume with Ctrl+Alt+P.` : "Saved your text as " + name);
 }
 
 async function importTextFile(file) {
@@ -839,7 +884,7 @@ function init() {
     tab.addEventListener("click", () => {
       selectedTrack = tab.dataset.track;
       const first = HERO_GRID[selectedTrack].find((h) => heroUnlocked(h));
-      if (first) selectedHeroId = first.id;
+      if (first) { selectedHeroId = first.id; selectedHeroSlot = first; }
       goalDirty = false;
       renderSetup();
     });
@@ -854,25 +899,13 @@ function init() {
   $("playerBtn").addEventListener("click", () => toggleDrawer("playerDrawer"));
   document.querySelectorAll("[data-close-drawers]").forEach((b) => b.addEventListener("click", closeDrawers));
 
-  $("pauseBtn").addEventListener("click", () => {
-    paused = !paused;
-    const s = session();
-    if (s) { s.paused = paused; saveSoon(); }
-    $("pauseBtn").textContent = paused ? "Resume" : "Pause";
-    $("pauseBtn").setAttribute("aria-pressed", String(paused));
-    updateHud();
-    toast(paused ? "Paused. The monster waits (uncharacteristically patient)." : "Fight on!");
-  });
+  $("pauseBtn").addEventListener("click", togglePause);
 
-  $("focusBtn").addEventListener("click", () => {
-    const on = document.body.classList.toggle("focus");
-    $("focusBtn").setAttribute("aria-pressed", String(on));
-    if (on) editor.focus();
-  });
+  $("focusBtn").addEventListener("click", toggleFocusMode);
 
   $("downloadBtn").addEventListener("click", downloadText);
   $("endDownloadBtn").addEventListener("click", downloadText);
-  $("importBtn").addEventListener("click", () => $("importInput").click());
+  $("importBtn").addEventListener("click", () => { autoPause("while you pick a file"); $("importInput").click(); });
   $("importInput").addEventListener("change", (e) => {
     importTextFile(e.target.files && e.target.files[0]);
     e.target.value = "";
@@ -911,7 +944,18 @@ function init() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeDrawers(); $("endOverlay").hidden = true; }
+    if (e.key === "Escape") { closeDrawers(); $("endOverlay").hidden = true; return; }
+    if ($("fightView").hidden) return;
+    const key = e.key.toLowerCase();
+    // Ctrl+Alt+P / Alt+P pauses from anywhere, including inside the editor.
+    if (e.altKey && key === "p") { e.preventDefault(); togglePause(); return; }
+    // Ctrl+Alt+F / Alt+F toggles focus mode from anywhere.
+    if (e.altKey && key === "f") { e.preventDefault(); toggleFocusMode(); return; }
+    // Bare P / F also work, but only when you are not typing in a field.
+    const ae = document.activeElement;
+    const inField = !!ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable);
+    if (!inField && !e.ctrlKey && !e.metaKey && key === "p") togglePause();
+    else if (!inField && !e.ctrlKey && !e.metaKey && key === "f") toggleFocusMode();
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -932,6 +976,8 @@ function init() {
     selectedHeroId = s.heroId;
     selectedMonsterId = s.monsterId;
     selectedTrack = (heroById(s.heroId) || {}).track || "prose";
+    selectedHeroSlot = HERO_GRID[selectedTrack].find((h) => h.id === s.heroId) || selectedHeroSlot;
+    selectedMonsterSlot = MONSTER_GRID.find((m) => m.id === s.monsterId) || selectedMonsterSlot;
     showFight();
   } else {
     renderSetup();
