@@ -409,6 +409,9 @@ function renderMonsterDetail() {
   }
   const heroModeNow = heroMode(heroById(selectedHeroId));
   const { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
+  const displayDamage = heroModeNow === "type"
+    ? ((monster.damage || 1) * parseFloat(state.settings.attackMul || "1") * typeDamageScaleFor(monster, typingGoalForDisplay(), editor.value || state.text || "")).toFixed(1)
+    : damage;
   let lockNote = "";
   if (heroModeNow === "edit") {
     lockNote += `<p class="unlock-progress">${L("Cold text: in this Editing fight the monster attacks half as often.", "Texte froid : dans ce combat d'édition, le monstre attaque deux fois moins souvent.")}</p>`;
@@ -418,14 +421,17 @@ function renderMonsterDetail() {
       ? `<p class="unlock-progress">Gagnez ${monster.winsToUnlock} combat${monster.winsToUnlock === 1 ? "" : "s"} pour affronter ce monstre (${state.wins} gagné${state.wins === 1 ? "" : "s"} pour l'instant).</p>`
       : `<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`;
   }
+  if (heroModeNow === "type") {
+    lockNote += `<p class="unlock-progress">${L("Typing fights scale monster damage to your goal pace: at goal pace, your word heals roughly cancel its damage.", "En dactylographie, les dégâts du monstre s’ajustent à votre allure cible : à cette allure, vos soins par mot compensent environ ses dégâts.")}</p>`;
+  }
   box.innerHTML = isFr()
     ? `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${damage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
+    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${displayDamage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`
     : `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${damage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
+    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${displayDamage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`;
 }
 
@@ -621,7 +627,7 @@ function updateHud() {
   $("hudMonsterHp").textContent = monsterHp;
   $("hudMonsterTotal").textContent = monsterTotal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
-  $("hudHeroHp").textContent = Math.max(0, s.heroHp || 0);
+  $("hudHeroHp").textContent = Math.max(0, Math.round(s.heroHp || 0));
   $("pausedNote").hidden = !paused;
   const mb = $("monsterBar");
   const hb = $("heroBar");
@@ -646,7 +652,7 @@ function effectiveIntervalMs() {
   if (monster.behavior === "enrage") {
     const total = s.mode === "type" ? (s.textLength || 1) : s.goal;
     const frac = total > 0 ? Math.max(0, total - (s.progress || 0)) / total : 0;
-    ms *= 0.25 + 0.75 * frac; // four times faster near death
+    ms *= s.mode === "type" ? 0.55 + 0.45 * frac : 0.25 + 0.75 * frac; // Typing: gentler ramp (max ~1.8x DPS)
   }
   return Math.max(60, ms);
 }
@@ -707,7 +713,12 @@ function onMonsterTick() {
         strike = true;
     }
   }
-  if (strike) dealDamage(Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1"))), monster);
+  if (strike) {
+    const amount = s.mode === "type"
+      ? Math.max(0.01, dmg * parseFloat(state.settings.attackMul || "1") * typeDamageScale(s, monster))
+      : Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1")));
+    dealDamage(amount, monster);
+  }
   scheduleTick();
 }
 
@@ -933,6 +944,33 @@ function typeWpmRounded(s) {
   // The meter displays whole WPM, so goal checks use the same rounded value:
   // a displayed "20 WPM" against a 20 target must never read as "too slow".
   return Math.round(typeWpm(s));
+}
+function typeHealPerSecondAtGoal(goal, targetText) {
+  // Expected HP/second from word heals (+2 HP per finished word) if the player
+  // types exactly at the goal WPM, given this text's average word length.
+  const text = targetText || "";
+  const words = Math.max(1, countWords(text));
+  const avgCharsPerWord = text ? Math.max(1, text.length / words) : 6;
+  const wordsPerSecond = (goal * 5 / 60) / avgCharsPerWord;
+  return 2 * wordsPerSecond;
+}
+function typeDamageScaleFor(monster, goal, targetText) {
+  // Scales a monster's base DPS so that, at the goal pace, HP healed per second
+  // roughly cancels damage taken (times the monster's toughness factor).
+  // Text length then changes fight duration, not who wins: sustained pace does.
+  const speedMul = parseFloat(state.settings.speedMul || "1");
+  const attackMul = parseFloat(state.settings.attackMul || "1");
+  const baseDps = ((monster.damage || 1) * attackMul) / Math.max(0.001, ((monster.interval || 1000) * speedMul) / 1000);
+  return (typeHealPerSecondAtGoal(goal, targetText) / Math.max(0.001, baseDps)) * (monster.typeScale || 1);
+}
+function typingGoalForDisplay() {
+  // The goal input can still hold another track's value while switching tracks;
+  // fall back to the Typing suggestion outside the Typing range.
+  const g = parseInt($("goalInput").value, 10);
+  return Number.isFinite(g) && g >= 1 && g <= 250 ? g : (GOAL_HINTS.type.suggested || 40);
+}
+function typeDamageScale(s, monster) {
+  return typeDamageScaleFor(monster, s.goal, s.baseline || "");
 }
 function typeCpm(s) {
   const mins = (s.activeMs || 0) / 60000;
@@ -1361,6 +1399,7 @@ function applyImportedText(text, options = {}) {
     state.text = text;
     lastEditorValue = text;
     setupImportName = options.fileName || "";
+    if (selectedTrack === "typing") renderMonsterDetail();
     if (setupImportName === "__clipboard__") {
       const pasteBox = $("setupPasteInput");
       if (pasteBox) { pasteBox.value = ""; pasteBox.hidden = true; }
@@ -1420,7 +1459,10 @@ function init() {
     });
   });
 
-  $("goalInput").addEventListener("input", () => { goalDirty = true; });
+  $("goalInput").addEventListener("input", () => {
+    goalDirty = true;
+    if (heroMode(heroById(selectedHeroId)) === "type") renderMonsterDetail();
+  });
   $("fightForm").addEventListener("submit", (e) => { e.preventDefault(); startFight(); });
 
   $("setupDownload").addEventListener("click", downloadText);
