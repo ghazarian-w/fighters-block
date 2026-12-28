@@ -30,6 +30,9 @@ export const TRACKS = [
   { id: "editing", label: "Editing", labelFr: "Édition", mode: "edit",  unit: "changes",
     blurb: "Rework existing text. New words glow green, deletions red.\nThe text is cold, so monsters move at half speed here.",
     blurbFr: "Retravaillez un texte existant. Les nouveautés brillent en vert, les suppressions en rouge.\nLe texte est froid, alors les monstres avancent deux fois moins vite ici." },
+  { id: "typing", label: "Typing", labelFr: "Dactylographie", mode: "type", unit: "wpm",
+    blurb: "Type the text exactly, against the clock. Paste is disabled — your fingers do the work.",
+    blurbFr: "Tapez le texte exactement, contre la montre. Le collage est désactivé — à vos doigts de jouer." },
 ];
 
 /* ------------------------------ heroes ------------------------------ */
@@ -159,6 +162,42 @@ export const HEROES = [
     preview: "img/heroes/albus.png", sprite: "img/heroes/albus.png", magicSet: "albus",
     desc: "Albus went back in time and redid the whole adventure a few times until it worked. Pocket watch, gear emblem, mustard scarf, zero regrets. If this fight goes wrong, Tuesday will simply happen again, better.", descFr: "Albus est retourné dans le passé et a refait toute l’aventure quelques fois jusqu’à ce que ça marche. Montre de poche, emblème d’engrenage, écharpe moutarde, zéro regret. Si ce combat tourne mal, mardi aura simplement lieu à nouveau, en mieux.",
     unlock: null },
+  { id: "typist", track: "typing", name: "The Typist", mode: "type",
+    preview: "img/heroes/typist.png", sprite: "img/heroes/typist.png", magicSet: "typist",
+    desc: "Her typewriter has never jammed, her grammar has never slipped. She takes dictation at the speed of thought and files everything twice.", descFr: "Sa machine à écrire ne s’est jamais bloquée, sa grammaire jamais fautive. Elle prend la dictée à la vitesse de la pensée et classe tout en double.",
+    unlock: null },
+  { id: "terminal-operator", track: "typing", name: "The Terminal Operator", mode: "type",
+    preview: "img/heroes/terminal-operator.png", sprite: "img/heroes/terminal-operator.png", magicSet: "terminal-operator",
+    desc: "Glass eyes glued to green text, headset clamped on: she talks to the mainframe so you don’t have to.", descFr: "Les yeux rivés au texte vert, casque vissé : elle parle au mainframe pour que vous n’ayez pas à le faire.",
+    unlock: null },
+  { id: "programmer", track: "typing", name: "The Programmer", mode: "type",
+    preview: "img/heroes/programmer.png", sprite: "img/heroes/programmer.png", magicSet: "programmer",
+    desc: "Compiles at dawn, debugs at midnight. Her keyboard is worn smooth in the shape of her intentions.", descFr: "Compile à l’aube, débogue à minuit. Son clavier est poli à la forme de ses intentions.",
+    unlock: null },
+  { id: "stenographer", track: "typing", name: "The Stenographer", mode: "type",
+    preview: "img/heroes/stenographer.png", sprite: "img/heroes/stenographer.png", magicSet: "stenographer",
+    desc: "Fingers flying over twin keys, every syllable on paper before it’s finished being said. Courtrooms fear her most.", descFr: "Doigts volants sur les doubles touches, chaque syllabe sur le papier avant la fin de la phrase. Les tribunaux la craignent le plus.",
+    unlock: null },
+  { id: "telegraph-operator", track: "typing", name: "The Telegraph Operator", mode: "type",
+    preview: "img/heroes/telegraph-operator.png", sprite: "img/heroes/telegraph-operator.png", magicSet: "telegraph-operator",
+    desc: "Morse by the mile: dots and dashes faster than gossip travels. If it arrives garbled, it wasn’t him — it was the weather.", descFr: "Le morse à la chaîne : points et traits plus vite que les ragots. Si ça arrive brouillé, ce n’est pas lui — c’est la météo.",
+    unlock: null },
+  { id: "sysadmin", track: "typing", name: "The SysAdmin", mode: "type",
+    preview: "img/heroes/sysadmin.png", sprite: "img/heroes/sysadmin.png", magicSet: "sysadmin",
+    desc: "She has turned it off and on again ten thousand times, and it has worked ten thousand times. Do not interrupt the reboot.", descFr: "Elle l’a éteint et rallumé dix mille fois, et ça a marché dix mille fois. N’interrompez pas le redémarrage.",
+    unlock: null },
+  { id: "hacker", track: "typing", name: "The Hacker", mode: "type",
+    preview: "img/heroes/hacker.png", sprite: "img/heroes/hacker.png", magicSet: "hacker",
+    desc: "Face half-lit by scrolling code, fingers drumming countdowns. Everything is a locked door; she just hasn’t met the right one.", descFr: "Visage à moitié éclairé par du code qui défile, doigts tambourinant des comptes à rebours. Tout est une porte verrouillée ; elle n’a simplement pas encore rencontré la bonne.",
+    unlock: null },
+  { id: "ai-assistant", track: "typing", name: "The AI Assistant", mode: "type",
+    preview: "img/heroes/ai-assistant.png", sprite: "img/heroes/ai-assistant.png", magicSet: "ai-assistant",
+    desc: "It transcribes, translates and finishes your sentences — politely, instantly, and with unsettling handwriting. Your move.", descFr: "Elle transcrit, traduit et termine vos phrases — poliment, instantanément, avec une écriture troublante. À vous de jouer.",
+    unlock: null },
+  { id: "closed-claw", track: "typing", name: "Closed Claw", mode: "type",
+    preview: "img/heroes/closed-claw.png", sprite: "img/heroes/closed-claw.png", magicSet: "closed-claw",
+    desc: "A crab with eight legs, two very confident claws and absolutely no respect for the home row. It automates the typing, documents the automation, then asks whether you'd like a summary. It types faster with claws than you do with hands.", descFr: "Un crabe à huit pattes, deux pinces très sûres d’elles et aucun respect pour la rangée de départ. Il automatise la frappe, documente l’automatisation, puis vous demande si vous voulez un résumé. Il tape plus vite avec ses pinces que vous avec vos mains.",
+    unlock: null },
 ];
 
 /** Total-level unlocks by position within a track (0-based index into the
@@ -186,7 +225,7 @@ function padTrack(track, slots = 9) {
   }
   return [...real, ...pad];
 }
-export const HERO_GRID = { prose: padTrack("prose"), poetry: padTrack("poetry"), editing: padTrack("editing") };
+export const HERO_GRID = { prose: padTrack("prose"), poetry: padTrack("poetry"), editing: padTrack("editing"), typing: padTrack("typing") };
 
 export function heroById(id) { return HEROES.find((h) => h.id === id) || null; }
 
@@ -267,6 +306,20 @@ export const BEHAVIOR_NOTES_FR = {
   enrage: "Attaque de plus en plus vite à mesure que ses PV chutent.",
 };
 
+export const BEHAVIOR_NOTES_TYPE = {
+  steady: "In Typing fights: attacks on schedule, whatever your pace.",
+  pauseWhileTyping: "In Typing fights: attacks only while your average WPM is below the target.",
+  idleStrikes: "In Typing fights: attacks on schedule, but hits twice as hard while your average WPM is below the target.",
+  enrage: "In Typing fights: attacks faster as its HP falls.",
+};
+
+export const BEHAVIOR_NOTES_TYPE_FR = {
+  steady: "En dactylographie : attaques régulières, quelle que soit votre allure.",
+  pauseWhileTyping: "En dactylographie : attaque seulement quand votre moyenne en WPM est sous l’objectif.",
+  idleStrikes: "En dactylographie : attaques régulières, mais deux fois plus fort quand votre moyenne en WPM est sous l’objectif.",
+  enrage: "En dactylographie : attaque de plus en plus vite à mesure que ses PV chutent.",
+};
+
 /* ------------------------------ themes ------------------------------ */
 /* Preserved from the original changeColor(): paper/ink/page + backdrop. */
 
@@ -327,4 +380,5 @@ export const GOAL_HINTS = {
   lines: { unit: "lines",   label: "lines",   labelFr: "lignes", suggested: "20", expPerUnit: 10 },
   haiku: { unit: "haikus",  label: "haikus (5-7-5)", labelFr: "haïkus (5-7-5)", suggested: "3", expPerUnit: 10 },
   edit:  { unit: "changes", label: "word changes", labelFr: "changements de mots", suggested: "50", expPerUnit: 1 },
+  type:  { unit: "wpm",     label: "words per minute", labelFr: "mots par minute", suggested: "40", expPerUnit: 1 },
 };

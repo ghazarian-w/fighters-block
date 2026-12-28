@@ -10,7 +10,7 @@
  */
 
 import {
-  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, GOAL_HINTS,
+  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, BEHAVIOR_NOTES_TYPE, BEHAVIOR_NOTES_TYPE_FR, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
   heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT,
 } from "./data.js";
@@ -37,7 +37,10 @@ const isFr = () => lang === "fr";
 const L = (en, fr) => (isFr() ? fr : en);
 function descOf(x) { return x ? (isFr() && x.descFr ? x.descFr : x.desc) : ""; }
 function nameOf(x) { return x ? (isFr() && x.nameFr ? x.nameFr : x.name) : ""; }
-function behaviorNote(b) { return (isFr() ? BEHAVIOR_NOTES_FR[b] : BEHAVIOR_NOTES[b]) || ""; }
+function behaviorNote(b, mode) {
+  if (mode === "type") return (isFr() ? BEHAVIOR_NOTES_TYPE_FR[b] : BEHAVIOR_NOTES_TYPE[b]) || "";
+  return (isFr() ? BEHAVIOR_NOTES_FR[b] : BEHAVIOR_NOTES[b]) || "";
+}
 let selectedTrack = "prose";
 let selectedHeroId = "red";
 let selectedMonsterId = MONSTER_GRID[0].id;
@@ -52,6 +55,9 @@ let magicCounter = 0;
 let lastTypeAt = Date.now();
 let saveTimer = null;
 let wiped = false; // after Erase: never save again (beforeunload would resurrect the old state)
+let lastEditorValue = "";
+let lastClockAt = null;
+let setupImportName = "";
 
 const editor = $("editor");
 
@@ -172,6 +178,8 @@ function applySettings() {
   document.body.classList.toggle("wide", !!s.wide);
   editor.style.fontFamily = s.font;
   editor.style.fontSize = s.size;
+  const typeBackdrop = $("typeTarget");
+  if (typeBackdrop) { typeBackdrop.style.fontFamily = s.font; typeBackdrop.style.fontSize = s.size; }
   $("stage").style.backgroundImage = `url('${theme.bg}')`;
   $("speedSelect").value = String(s.speedMul);
   $("attackSelect").value = String(s.attackMul);
@@ -413,11 +421,11 @@ function renderMonsterDetail() {
   box.innerHTML = isFr()
     ? `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${damage} dégâts · ${escapeHtml(behaviorNote(monster.behavior))}</div>
+    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${damage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`
     : `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${damage} damage · ${escapeHtml(behaviorNote(monster.behavior))}</div>
+    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${damage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`;
 }
 
@@ -426,13 +434,47 @@ function syncGoalHint() {
   const mode = heroMode(hero);
   const hint = GOAL_HINTS[mode];
   $("goalUnit").textContent = isFr() ? (hint.labelFr || hint.label) : hint.label;
+  $("goalVerb").textContent = mode === "type"
+    ? L("Maintain", "Maintenez")
+    : L("Reach", "Atteignez");
+  $("goalSuffix").textContent = mode === "type"
+    ? "."
+    : L("before the monster knocks you out.", "avant que le monstre ne vous mette K.O.");
   $("goalHint").textContent =
     mode === "edit" ? L("Tip: paste or import the draft you want to rework first — Fight! takes it as the original.", "Astuce : collez ou importez le brouillon à retravailler d'abord — Fight ! le prend comme original.")
     : mode === "haiku" ? L("Tip: only lines that make a true 5-7-5 haiku count. Correct syllables by hand in the counter.", "Astuce : seuls les vers qui forment un vrai haïku 5-7-5 comptent. Corrigez les syllabes à la main dans le compteur.")
+    : mode === "type" ? L("Tip: import or paste the text to type first, then Fight! Maintain your WPM average at the goal \u2014 curly punctuation variants count as straight.", "Astuce : importez ou collez d\u2019abord le texte \u00e0 taper, puis Combattre ! Maintenez votre moyenne en WPM \u00e0 l\u2019objectif \u2014 les variantes courbes de ponctuation comptent comme droites.")
     : "";
   const input = $("goalInput");
   if (!goalDirty) input.value = hint.suggested;
-  input.max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : 100000;
+  input.max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
+}
+
+function syncSetupImportPanel() {
+  const panel = $("setupImportPanel");
+  if (!panel) return;
+  const show = selectedTrack === "typing" || selectedTrack === "editing";
+  panel.hidden = !show;
+  if (!show) return;
+  const isType = selectedTrack === "typing";
+  $("setupImportBtn").textContent = isType
+    ? L("Import the text to type", "Importer le texte à taper")
+    : L("Import the draft to rework", "Importer le brouillon à retravailler");
+  const rawText = editor.value || state.text || "";
+  const text = isType ? rawText.replace(/\s+$/, "") : rawText;
+  const status = $("setupImportStatus");
+  if (!text.trim()) {
+    status.textContent = isType
+      ? L("No text yet — import a .txt/.md file or paste from clipboard, then pick a goal and Fight!", "Aucun texte pour l’instant — importez un fichier .txt/.md ou collez depuis le presse-papiers, puis choisissez un objectif et Combattre !")
+      : L("No draft yet — import a .txt/.md file or paste from clipboard, then pick a goal and Fight!", "Aucun brouillon pour l’instant — importez un fichier .txt/.md ou collez depuis le presse-papiers, puis choisissez un objectif et Combattre !");
+    return;
+  }
+  const name = setupImportName === "__clipboard__"
+    ? L(" from clipboard", " depuis le presse-papiers")
+    : setupImportName ? ` “${setupImportName}”` : "";
+  status.textContent = isFr()
+    ? `${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} mot(s), ${text.length} caractère(s). ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`
+    : `${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} word(s), ${text.length} character(s). ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`;
 }
 
 function syncFightBtn() {
@@ -456,6 +498,7 @@ function renderSetup() {
   renderMonsterGrid();
   renderMonsterDetail();
   syncGoalHint();
+  syncSetupImportPanel();
   syncFightBtn();
   const resume = $("resumeNote");
   resume.hidden = true;
@@ -466,7 +509,7 @@ function renderSetup() {
 function session() { return state.session; }
 
 function baselineCountFor(text, mode) {
-  if (mode === "words" || mode === "edit") return countWords(text);
+  if (mode === "words" || mode === "edit" || mode === "type") return countWords(text);
   if (mode === "lines") return countLines(text);
   if (mode === "haiku") return haikuProgress(text, {}).verses;
   return 0;
@@ -483,9 +526,77 @@ function rawProgress(text, s) {
   }
 }
 
+// Typing-mode character equivalences: copy-pasted texts and different keyboard
+// layouts/IMEs produce curly quotes, dash variants, NBSPs, etc. Typing the
+// straight equivalent must count as correct instead of blocking progress.
+const TYPE_APOSTROPHES = "'\u2019\u2018`\u00B4\u02BC\u02BB\u2032\u02B9";
+const TYPE_DOUBLE_QUOTES = "\"\u201C\u201D\u201E\u00AB\u00BB\u2033\uFF02";
+const TYPE_DASHES = "-\u2010\u2011\u2013\u2014\u2015\u2212\uFF0D\uFE63";
+const TYPE_SPACES = " \t\u00A0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000";
+function typeCharKey(ch) {
+  if (!ch) return "";
+  if (TYPE_APOSTROPHES.includes(ch)) return "'";
+  if (TYPE_DOUBLE_QUOTES.includes(ch)) return "\"";
+  if (TYPE_DASHES.includes(ch)) return "-";
+  if (TYPE_SPACES.includes(ch)) return " ";
+  return ch;
+}
+function typeCharsMatch(a, b) {
+  return a === b || typeCharKey(a) === typeCharKey(b);
+}
+function typeEllipsisLenAt(str, i) {
+  if (str.startsWith("...", i)) return 3;
+  if (str[i] === "\u2026") return 1;
+  return 0;
+}
+function typeAlignPrefix(val, target) {
+  let ti = 0, tj = 0;
+  while (ti < val.length && tj < target.length) {
+    const tEll = typeEllipsisLenAt(target, tj), vEll = typeEllipsisLenAt(val, ti);
+    if (tEll && vEll && tEll !== vEll) { tj += tEll; ti += vEll; continue; }
+    if (!typeCharsMatch(val[ti], target[tj])) break;
+    ti++; tj++;
+  }
+  return { typed: ti, target: tj };
+}
+function typeTypedToTargetPos(val, target, typedPos) {
+  let ti = 0, tj = 0;
+  const limit = Math.min(typedPos, val.length);
+  while (ti < limit && tj < target.length) {
+    const tEll = typeEllipsisLenAt(target, tj), vEll = typeEllipsisLenAt(val, ti);
+    if (tEll && vEll && tEll !== vEll && ti + vEll <= limit) { tj += tEll; ti += vEll; continue; }
+    ti++; tj++;
+  }
+  return tj;
+}
+
 function updateProgressFromText() {
   const s = session();
   if (!s) return;
+  if (s.mode === "type") {
+    pumpClock(Date.now());
+    const target = s.baseline || "";
+    const val = editor.value;
+    const c = typeAlignPrefix(val, target).target;
+    const prevNow = s.correctNow || 0;
+    s.correctNow = c;
+    if (c > prevNow && !s.clockStarted) { s.clockStarted = true; lastClockAt = Date.now(); }
+    const prevProgress = s.progress || 0;
+    const nextProgress = Math.max(prevProgress, c); // monster HP never goes back up
+    let completedWords = 0;
+    for (let p = prevProgress + 1; p <= nextProgress; p++) {
+      if (!/\s/.test(target[p - 1]) && (p === target.length || /\s/.test(target[p]))) completedWords++;
+    }
+    s.progress = nextProgress;
+    if (completedWords > 0) heal(completedWords * 2); // Typing heals only on finished words
+    if (s.phase === "fighting" && target.length > 0 && c >= target.length) {
+      winFight(); // finishing always wins; EXP scales to your actual average WPM
+    }
+    updateHud();
+    renderTypePanel();
+    renderTypeTarget();
+    return;
+  }
   const raw = rawProgress(editor.value, s);
   // Deleting text never heals the monster: progress only moves forward.
   s.progress = Math.max(s.progress || 0, raw, 0);
@@ -502,12 +613,13 @@ function updateHud() {
   if (!s) return;
   const hero = heroById(s.heroId);
   const monster = monsterById(s.monsterId);
-  const monsterHp = Math.max(0, s.goal - (s.progress || 0));
-  const mFrac = s.goal > 0 ? monsterHp / s.goal : 0;
+  const monsterTotal = s.mode === "type" ? (s.textLength || 1) : s.goal;
+  const monsterHp = Math.max(0, monsterTotal - (s.progress || 0));
+  const mFrac = monsterTotal > 0 ? monsterHp / monsterTotal : 0;
   const hFrac = clamp((s.heroHp || 0) / 100, 0, 1);
   $("hudMonsterName").textContent = monster ? nameOf(monster) : L("Monster", "Monstre");
   $("hudMonsterHp").textContent = monsterHp;
-  $("hudMonsterTotal").textContent = s.goal;
+  $("hudMonsterTotal").textContent = monsterTotal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
   $("hudHeroHp").textContent = Math.max(0, s.heroHp || 0);
   $("pausedNote").hidden = !paused;
@@ -532,7 +644,8 @@ function effectiveIntervalMs() {
   let ms = (monster.interval || 1000) * parseFloat(state.settings.speedMul || "1");
   if (s.mode === "edit") ms *= MONSTER_EDIT_INTERVAL_MULT; // cold text slows the monster
   if (monster.behavior === "enrage") {
-    const frac = s.goal > 0 ? Math.max(0, s.goal - (s.progress || 0)) / s.goal : 0;
+    const total = s.mode === "type" ? (s.textLength || 1) : s.goal;
+    const frac = total > 0 ? Math.max(0, total - (s.progress || 0)) / total : 0;
     ms *= 0.25 + 0.75 * frac; // four times faster near death
   }
   return Math.max(60, ms);
@@ -545,9 +658,16 @@ function scheduleTick() {
 
 function onMonsterTick() {
   const s = session();
+  pumpClock(Date.now());
   if (!s || s.phase !== "fighting" || paused || document.hidden) {
     scheduleTick();
     return;
+  }
+  if (s.mode === "type") {
+    renderTypePanel();
+    saveSoon();
+    // No instant "too slow" boot: being under pace just means the monster keeps
+    // landing its (pace-scaled) hits below — HP is the punishment, as everywhere else.
   }
   const monster = monsterById(s.monsterId);
   if (!monster) return;
@@ -556,18 +676,36 @@ function onMonsterTick() {
   let dmg = monster.damage || 1;
   let strike = true;
 
-  switch (monster.behavior) {
-    case "pauseWhileTyping":
-      strike = idleMs >= 1500;
-      break;
-    case "idleStrikes":
-      strike = idleMs >= 1200;
-      if (idleMs >= 4000) dmg *= 2;
-      break;
-    case "enrage":
-    case "steady":
-    default:
-      strike = true;
+  if (s.mode === "type") {
+    // Typing fights are about pace, not pauses: idle time is ignored.
+    const belowPace = !s.clockStarted || typeWpmRounded(s) < s.goal;
+    switch (monster.behavior) {
+      case "pauseWhileTyping":
+        strike = belowPace; // only lands hits while your average WPM is under target
+        break;
+      case "idleStrikes":
+        strike = true;
+        if (belowPace) dmg *= 2; // creeps in harder while you're under target pace
+        break;
+      case "enrage":
+      case "steady":
+      default:
+        strike = true;
+    }
+  } else {
+    switch (monster.behavior) {
+      case "pauseWhileTyping":
+        strike = idleMs >= 1500;
+        break;
+      case "idleStrikes":
+        strike = idleMs >= 1200;
+        if (idleMs >= 4000) dmg *= 2;
+        break;
+      case "enrage":
+      case "steady":
+      default:
+        strike = true;
+    }
   }
   if (strike) dealDamage(Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1"))), monster);
   scheduleTick();
@@ -627,7 +765,10 @@ function winFight() {
   s.heroHp = clamp(s.heroHp || 0, 0, 100);
   if (!state.fighters[s.heroId]) state.fighters[s.heroId] = { exp: 0 };
   const unlockedBefore = new Set(HEROES.filter((h) => heroUnlocked(h)).map((h) => h.id));
-  const expGain = s.goal * (GOAL_HINTS[s.mode]?.expPerUnit || 1);
+  const expPerUnit = GOAL_HINTS[s.mode]?.expPerUnit || 1;
+  const expGain = s.mode === "type"
+    ? Math.max(1, Math.min(s.goal, typeWpmRounded(s))) * expPerUnit
+    : s.goal * expPerUnit;
   state.fighters[s.heroId].exp += expGain;
   state.wins += 1;
 
@@ -648,7 +789,7 @@ function winFight() {
   }, 350);
 }
 
-function loseFight() {
+function loseFight(reason = "hp") {
   const s = session();
   if (!s || s.phase !== "fighting") return;
   s.phase = "lost";
@@ -661,14 +802,16 @@ function loseFight() {
     s.syllableOverrides = {};
   }
   $("endTitle").textContent = L("Knocked out!", "K.O. !");
-  $("endText").textContent = burn
-    ? (isFr()
+  if (burn) {
+    $("endText").textContent = isFr()
       ? "Votre héros est à terre — et votre texte a disparu avec lui. Page blanche, copie sauvegardée effacée : vous avez demandé des enjeux, et les enjeux ont encaissé. Respirez. Puis réécrivez-le, en mieux."
-      : "Your hero is down \u2014 and your writing is gone with it. Blank page, saved copy erased: you asked for stakes, and the stakes collected. Breathe. Then write it again, better.")
-    : (isFr()
+      : "Your hero is down \u2014 and your writing is gone with it. Blank page, saved copy erased: you asked for stakes, and the stakes collected. Breathe. Then write it again, better.";
+  } else {
+    $("endText").textContent = isFr()
       ? "Votre héros est à terre — mais vos mots sont toujours sur la page, et c’est ça qui compte. Téléchargez votre texte, reprenez votre souffle, et choisissez un monstre plus lent la prochaine fois."
       : "Your hero is down \u2014 but your words are still on the page, and that's the part that counts. " +
-        "Download your text, catch your breath, and pick a slower monster next time.");
+        "Download your text, catch your breath, and pick a slower monster next time.";
+  }
   saveNow();
   updateHud();
   showEndOverlaySoon();
@@ -773,17 +916,105 @@ function renderDiff() {
   }).join("");
 }
 
+function pumpClock(now) {
+  if (lastClockAt == null) { lastClockAt = now; return; }
+  const s = session();
+  if (s && s.mode === "type" && s.phase === "fighting" && s.clockStarted && !paused && !document.hidden) {
+    s.activeMs = (s.activeMs || 0) + (now - lastClockAt);
+  }
+  lastClockAt = now;
+}
+
+function typeWpm(s) {
+  const mins = (s.activeMs || 0) / 60000;
+  return mins > 0 ? ((s.correctNow || 0) / 5) / mins : 0;
+}
+function typeWpmRounded(s) {
+  // The meter displays whole WPM, so goal checks use the same rounded value:
+  // a displayed "20 WPM" against a 20 target must never read as "too slow".
+  return Math.round(typeWpm(s));
+}
+function typeCpm(s) {
+  const mins = (s.activeMs || 0) / 60000;
+  return mins > 0 ? (s.correctNow || 0) / mins : 0;
+}
+
+function renderTypePanel() {
+  const s = session();
+  if (!s || s.mode !== "type") return;
+  pumpClock(Date.now());
+  const wpm = typeWpm(s), cpm = typeCpm(s);
+  const totalKeys = (s.keyCorrect || 0) + (s.keyWrong || 0);
+  const acc = totalKeys ? Math.round(100 * (s.keyCorrect || 0) / totalKeys) : 100;
+  const secs = Math.floor((s.activeMs || 0) / 1000);
+  const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, "0");
+  const paceOk = Math.round(wpm) >= s.goal;
+  $("typeStats").innerHTML = isFr()
+    ? `<p><strong>Objectif :</strong> ${s.goal} mots/min</p>
+       <p class="type-wpm ${paceOk ? "pace-ok" : "pace-bad"}">${Math.round(wpm)} WPM <span>(moyenne)</span></p>
+       <p>Caractères/min : ${cpm.toFixed(0)}</p>
+       <p>Précision : ${acc} %</p>
+       <p>Erreurs : ${s.keyWrong || 0} · Corrections : ${s.corrections || 0}</p>
+       <p>Progression : ${s.correctNow || 0} / ${(s.baseline || "").length} caractères</p>
+       <p>Temps : ${mm}:${ss}</p>`
+    : `<p><strong>Target:</strong> ${s.goal} wpm</p>
+       <p class="type-wpm ${paceOk ? "pace-ok" : "pace-bad"}">${Math.round(wpm)} WPM <span>(average)</span></p>
+       <p>Characters/min: ${cpm.toFixed(0)}</p>
+       <p>Accuracy: ${acc}%</p>
+       <p>Errors: ${s.keyWrong || 0} · Corrections: ${s.corrections || 0}</p>
+       <p>Progress: ${s.correctNow || 0} / ${(s.baseline || "").length} chars</p>
+       <p>Time: ${mm}:${ss}</p>`;
+}
+
+function syncTypeBackdropScroll() {
+  const backdrop = $("typeTarget");
+  if (!backdrop) return;
+  backdrop.scrollTop = editor.scrollTop;
+  backdrop.scrollLeft = editor.scrollLeft;
+}
+
+function renderTypeTarget() {
+  const s = session();
+  if (!s || s.mode !== "type") return;
+  const target = s.baseline || "";
+  const val = editor.value;
+  const c = s.correctNow || 0;
+  const show = target.slice(0, 3000);
+  const typedTargetPos = typeTypedToTargetPos(val, target, val.length);
+  let html = "";
+  for (let i = 0; i < show.length; i++) {
+    const ch = escapeHtml(show[i]);
+    if (i < c) html += `<span class="t-ok">${ch}</span>`;
+    else if (i < typedTargetPos) html += `<span class="t-miss">${ch}</span>`;
+    else if (i === c) html += `<span class="t-cur">${ch}</span>`;
+    else html += `<span class="t-todo">${ch}</span>`;
+  }
+  if (target.length > show.length) html += `<span class="t-more">…</span>`;
+  const aligned = typeAlignPrefix(val, target);
+  if (aligned.target >= target.length && aligned.typed < val.length) html += `<span class="t-extra">${escapeHtml(val.slice(aligned.typed, aligned.typed + 1000))}</span>`;
+  $("typeTargetText").innerHTML = html;
+  syncTypeBackdropScroll();
+}
+
 function refreshModePanels() {
   const s = session();
   const isSyllable = !!s && (s.mode === "lines" || s.mode === "haiku");
   $("syllablePanel").hidden = !isSyllable;
   $("diffView").hidden = !(s && s.mode === "edit");
+  const isType = !!s && s.mode === "type";
+  document.body.classList.toggle("type-mode", isType);
+  editor.spellcheck = !isType;
+  $("typePanel").hidden = !isType;
+  $("typeTarget").hidden = !isType;
   if (isSyllable) renderSyllablePanel();
+  if (isType) { renderTypePanel(); renderTypeTarget(); }
 }
 
 /* ------------------------------- view switching ------------------------------- */
 
 function showSetup() {
+  document.body.classList.remove("type-mode");
+  editor.spellcheck = true;
   $("setupView").hidden = false;
   $("fightView").hidden = true;
   document.body.classList.remove("fighting");
@@ -800,11 +1031,13 @@ function setEditorPlaceholder() {
     lines: "Écrivez un vers, appuyez sur Entrée, écrivez-en un autre. Chaque vers frappe le monstre.",
     haiku: "Cinq syllabes, puis sept, puis cinq. Trois vers véritables = un coup. Le compteur de syllabes est sur le côté.",
     edit: "Retravaillez votre texte ici. Les ajouts brillent en vert et les suppressions en rouge dans la vue des changements ci-dessous.",
+    type: "Tapez le texte pâle exactement, aussi vite que possible. Terminer un mot soigne +2 PV ; une erreur fait disparaître la lettre jusqu’à la correction. Le collage est désactivé.",
   } : {
     words: "Hello, adventurer! Keep writing to hurt the monster — pause it any time from the toolbar above.",
     lines: "Write a line, press Enter, write another. Every line hits the monster.",
     haiku: "Five syllables, then seven, then five. Three true lines = one hit. The syllable counter is on the side.",
     edit: "Rework your text here. Additions glow green and deletions red in the changes view below.",
+    type: "Type the pale text exactly, as fast as you can. Finishing a word heals +2 HP; a mistake makes that letter vanish until you backspace. Paste is disabled.",
   };
   editor.placeholder = placeholders[s.mode] || placeholders.words;
 }
@@ -822,6 +1055,7 @@ function showFight() {
 
   editor.value = state.text || "";
   setEditorPlaceholder();
+  lastEditorValue = editor.value;
 
   const hs = $("heroSprite");
   hs.src = hero ? hero.sprite : "";
@@ -863,7 +1097,7 @@ function startFight() {
   const mode = heroMode(hero);
   const hint = GOAL_HINTS[mode];
   const goal = parseInt($("goalInput").value, 10);
-  const max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : 100000;
+  const max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
   if (!Number.isFinite(goal) || goal < 1 || goal > max) {
     const unitLabel = isFr() ? (hint.labelFr || hint.label) : hint.label;
     toast(isFr() ? `Entrez un objectif entre 1 et ${max} ${unitLabel}.` : `Enter a goal between 1 and ${max} ${unitLabel}.`);
@@ -871,13 +1105,21 @@ function startFight() {
     return;
   }
   const text = editor.value || state.text || "";
+  const typeTarget = mode === "type" ? text.replace(/\s+$/, "") : "";
+  if (mode === "type" && !typeTarget.trim()) {
+    toast(L("Paste or import the text to type first — then Fight!", "Collez ou importez d’abord le texte à taper — puis Combattre !"));
+    return;
+  }
   state.session = {
     heroId: hero.id,
     monsterId: monster.id,
     mode,
     goal,
-    baseline: mode === "edit" ? text : "",
+    baseline: mode === "edit" ? text : typeTarget,
     baselineCount: baselineCountFor(text, mode),
+    textLength: typeTarget.length,
+    activeMs: 0, clockStarted: false, correctNow: 0,
+    keyCorrect: 0, keyWrong: 0, corrections: 0,
     progress: 0,
     heroHp: 100,
     phase: "fighting",
@@ -885,7 +1127,7 @@ function startFight() {
     acknowledged: false,
     syllableOverrides: {},
   };
-  state.text = text;
+  state.text = mode === "type" ? "" : text; // typing starts from a blank page
   // The setup screen shares the fight editor's text; keep them in sync.
   saveNow();
   showFight();
@@ -894,6 +1136,7 @@ function startFight() {
 
 function abandonToSetup(clearText) {
   state.session = null;
+  setupImportName = "";
   if (clearText) { state.text = ""; editor.value = ""; }
   else state.text = editor.value;
   paused = false;
@@ -918,21 +1161,53 @@ editor.addEventListener("keydown", (e) => {
 });
 
 editor.addEventListener("input", (e) => {
+  const s0 = session();
   const inputType = e.inputType || "";
-  const isInsert = inputType.startsWith("insert") || inputType === "" ;
-  if (isInsert) {
+  if (s0 && s0.mode === "type" && s0.phase === "fighting") {
+    const prev = lastEditorValue;
+    const grew = editor.value.length - prev.length;
+    const isPaste = inputType === "insertFromPaste" || inputType === "insertFromDrop" || grew > 1;
+    if (isPaste) {
+      editor.value = prev;
+      state.text = editor.value;
+      toast(L("Paste disabled — type it yourself!", "Coller est désactivé — tapez-le vous-même !"));
+      return;
+    }
+    if (inputType.startsWith("delete")) {
+      s0.corrections = (s0.corrections || 0) + 1;
+    } else if (inputType.startsWith("insert")) {
+      const inserted = e.data || editor.value.slice(prev.length);
+      let pos = editor.selectionStart - inserted.length;
+      if (!(pos >= 0)) pos = prev.length;
+      const baseText = s0.baseline || "";
+      const gainedGround = typeAlignPrefix(editor.value, baseText).target > typeAlignPrefix(prev, baseText).target;
+      for (let j = 0; j < inserted.length; j++) {
+        if (gainedGround) {
+          s0.keyCorrect = (s0.keyCorrect || 0) + 1;
+        } else {
+          const tp = typeTypedToTargetPos(editor.value, baseText, pos + j);
+          if (typeCharsMatch(inserted[j], baseText[tp])) s0.keyCorrect = (s0.keyCorrect || 0) + 1;
+          else s0.keyWrong = (s0.keyWrong || 0) + 1;
+        }
+      }
+    }
     lastTypeAt = Date.now();
-    heal(1);
-  } else if (inputType.startsWith("history")) {
-    lastTypeAt = Date.now();
+    pumpClock(Date.now());
+  } else {
+    const isInsert = inputType.startsWith("insert") || inputType === "";
+    if (isInsert) {
+      lastTypeAt = Date.now();
+      heal(1);
+    } else if (inputType.startsWith("history")) {
+      lastTypeAt = Date.now();
+    }
   }
+  lastEditorValue = editor.value;
   state.text = editor.value;
   updateProgressFromText();
   scheduleSyllableRender();
   scheduleDiffRender();
   saveSoon();
-  // Deleting text in edit mode counts as damage too; that's handled by
-  // the diff churn in rawProgress. In other modes progress never drops.
 });
 
 /* ------------------------------- toolbar / drawers ------------------------------- */
@@ -1013,17 +1288,96 @@ function downloadText() {
     : (isFr() ? "Texte enregistré sous " + name : "Saved your text as " + name));
 }
 
-async function importTextFile(file) {
-  if (!file) return;
+async function copyContactEmail() {
+  const email = "neutral@lvswgh.be";
+  const done = () => toast(isFr() ? `Adresse email copiée : ${email}` : `Email address copied: ${email}`);
   try {
-    const text = await file.text();
-    applyImportedText(text);
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") throw new Error("no clipboard API");
+    await navigator.clipboard.writeText(email);
+    done();
+    return;
+  } catch { /* fall through to the legacy copy path */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = email;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (!ok) throw new Error("copy failed");
+    done();
   } catch {
-    toast(L("Couldn't read that file — try a plain .txt.", "Impossible de lire ce fichier — essayez un .txt simple."));
+    toast(isFr() ? `Copiez cette adresse email : ${email}` : `Copy this email address: ${email}`, 6000);
   }
 }
 
-function applyImportedText(text) {
+async function importTextFile(file, options = {}) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    applyImportedText(text, { ...options, fileName: file.name || "" });
+  } catch {
+    toast(L("Couldn't read that file — try a plain .txt or .md file.", "Impossible de lire ce fichier — essayez un simple fichier .txt ou .md."));
+  }
+}
+
+function showSetupPasteFallback() {
+  const box = $("setupPasteInput");
+  const note = $("setupPasteNote");
+  if (box) { box.hidden = false; box.focus(); }
+  if (note) note.hidden = false;
+}
+
+async function importFromClipboard() {
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+    showSetupPasteFallback();
+    toast(L("Clipboard reading isn't available here — paste into the box below instead.", "La lecture du presse-papiers n’est pas disponible ici — collez plutôt dans la zone ci-dessous."));
+    return;
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      toast(L("Your clipboard is empty — copy some text first, then try again.", "Votre presse-papiers est vide — copiez d’abord un texte, puis réessayez."));
+      return;
+    }
+    applyImportedText(text, { setup: true, fileName: "__clipboard__" });
+  } catch {
+    showSetupPasteFallback();
+    toast(L("Clipboard access was blocked — paste into the box below instead.", "L’accès au presse-papiers a été bloqué — collez plutôt dans la zone ci-dessous."));
+  }
+}
+
+function applyImportedText(text, options = {}) {
+  const s0 = session();
+  if (options.setup) {
+    if (s0 && s0.phase === "fighting") {
+      toast(L("Finish or abandon this fight first — importing would change the text for this attempt.", "Terminez ou abandonnez ce combat d’abord — importer changerait le texte de cette tentative."));
+      return;
+    }
+    editor.value = text;
+    state.text = text;
+    lastEditorValue = text;
+    setupImportName = options.fileName || "";
+    if (setupImportName === "__clipboard__") {
+      const pasteBox = $("setupPasteInput");
+      if (pasteBox) { pasteBox.value = ""; pasteBox.hidden = true; }
+      const pasteNote = $("setupPasteNote");
+      if (pasteNote) pasteNote.hidden = true;
+    }
+    syncSetupImportPanel();
+    saveNow();
+    toast(selectedTrack === "typing"
+      ? L("Text imported. Pick a WPM goal, then Fight! — you'll type it exactly, paste disabled.", "Texte importé. Choisissez un objectif en WPM, puis Combattre ! — vous le taperez exactement, collage désactivé.")
+      : L("Draft imported. Pick a goal, then Fight! — it becomes the original to rework.", "Brouillon importé. Choisissez un objectif, puis Combattre ! — il devient l’original à retravailler."));
+    return;
+  }
+  if (s0 && s0.mode === "type" && s0.phase === "fighting") {
+    toast(L("Finish or abandon this fight first \u2014 importing would change the text to type.", "Terminez ou abandonnez ce combat d’abord — importer changerait le texte à taper."));
+    return;
+  }
   editor.value = text;
   state.text = text;
   const s = session();
@@ -1070,6 +1424,18 @@ function init() {
   $("fightForm").addEventListener("submit", (e) => { e.preventDefault(); startFight(); });
 
   $("setupDownload").addEventListener("click", downloadText);
+  $("copyEmailBtn").addEventListener("click", copyContactEmail);
+  editor.addEventListener("scroll", syncTypeBackdropScroll);
+  $("setupImportBtn").addEventListener("click", () => $("setupImportInput").click());
+  $("setupImportInput").addEventListener("change", (e) => {
+    importTextFile(e.target.files && e.target.files[0], { setup: true });
+    e.target.value = "";
+  });
+  $("setupClipboardBtn").addEventListener("click", importFromClipboard);
+  $("setupPasteInput").addEventListener("input", () => {
+    const text = $("setupPasteInput").value;
+    if (text.trim()) applyImportedText(text, { setup: true, fileName: "__clipboard__" });
+  });
   $("setupSettingsBtn").addEventListener("click", () => toggleDrawer("settingsDrawer"));
   $("settingsBtn").addEventListener("click", () => toggleDrawer("settingsDrawer"));
   $("playerBtn").addEventListener("click", () => toggleDrawer("playerDrawer"));

@@ -28,8 +28,18 @@
       <button type="button" class="track-tab" role="tab" data-track="prose" aria-selected="true">Prose</button>
       <button type="button" class="track-tab" role="tab" data-track="poetry" aria-selected="false" data-fr="Poésie">Poetry</button>
       <button type="button" class="track-tab" role="tab" data-track="editing" aria-selected="false" data-fr="Édition">Editing</button>
+      <button type="button" class="track-tab" role="tab" data-track="typing" aria-selected="false" data-fr="Dactylographie">Typing</button>
     </div>
     <p class="track-blurb" id="trackBlurb"></p>
+
+    <div class="setup-import" id="setupImportPanel" hidden>
+      <button type="button" class="tool-btn setup-import-btn" id="setupImportBtn" title="Open a .txt or .md file to use as the text for this track" data-fr="Importer un texte" data-fr-title="Ouvrir un fichier .txt ou .md à utiliser comme texte pour ce parcours">Import a text</button>
+      <button type="button" class="tool-btn setup-import-btn" id="setupClipboardBtn" title="Read text from your clipboard" data-fr="Importer depuis le presse-papiers" data-fr-title="Lire le texte dans votre presse-papiers">Paste from clipboard</button>
+      <textarea id="setupPasteInput" class="setup-paste-input" hidden rows="4" aria-label="Paste text here" data-fr-aria="Collez votre texte ici" placeholder="Paste your text here (Ctrl+V)…"></textarea>
+      <p class="setup-paste-note" id="setupPasteNote" hidden data-fr="L’accès au presse-papiers a été bloqué — collez votre texte dans la zone ci-dessus.">Clipboard access was blocked — paste your text into the box above.</p>
+      <p class="setup-import-status" id="setupImportStatus" aria-live="polite"></p>
+      <input type="file" id="setupImportInput" accept=".txt,.md,text/plain,text/markdown" class="sr-only" aria-label="Import a text file" data-fr-aria="Importer un fichier texte">
+    </div>
 
     <div class="setup-main">
       <section class="side-panel" aria-label="Choose your fighter" data-fr-aria="Choisissez votre héros">
@@ -43,10 +53,10 @@
         <div class="shout-wrap">
         <form id="fightForm" class="shout-bubble">
           <label class="goal-row" for="goalInput">
-            <span data-fr="Atteignez">Reach</span>
+            <span id="goalVerb" data-fr="Atteignez">Reach</span>
             <input id="goalInput" type="number" inputmode="numeric" min="1"
                    max="100000" step="1" required>
-            <span id="goalUnit">words</span> <span data-fr="avant que le monstre ne vous mette K.O.">before the monster knocks you out.</span>
+            <span id="goalUnit">words</span> <span id="goalSuffix" data-fr="avant que le monstre ne vous mette K.O.">before the monster knocks you out.</span>
           </label>
           <p class="goal-hint" id="goalHint"></p>
           <button type="submit" class="fight-btn" id="fightBtn" data-fr="Combattre !">Fight!</button>
@@ -64,11 +74,21 @@
 
     <footer class="setup-footer">
       <span class="resume-note" id="resumeNote" hidden></span>
-      <a href="whatis.html" data-fr="Qu’est-ce que Fighter’s Block ?" data-fr-href="whatis-fr.html">What is Fighter's Block?</a>
-      <a href="credits.html" data-fr="Crédits &amp; Aide" data-fr-href="credits-fr.html">Credits &amp; Help</a>
-      <button type="button" id="setupDownload" class="tool-btn" data-fr="Télécharger mon texte">Download my text</button>
-      <button type="button" id="setupSettingsBtn" class="tool-btn" data-fr="Paramètres">Settings</button>
-      <button type="button" id="langToggle" class="tool-btn">🇫🇷 Français</button>
+      <nav class="setup-footer-row" aria-label="Site links and actions" data-fr-aria="Liens et actions du site">
+        <span class="setup-footer-group">
+          <a href="whatis.html" class="tool-btn footer-btn" data-fr="Qu’est-ce que Fighter’s Block ?" data-fr-href="whatis-fr.html">What is Fighter's Block?</a>
+          <a href="credits.html" class="tool-btn footer-btn" data-fr="Crédits &amp; Aide" data-fr-href="credits-fr.html">Credits &amp; Help</a>
+        </span>
+        <span class="setup-footer-group">
+          <a href="mailto:neutral@lvswgh.be" class="tool-btn footer-btn" data-fr="Nous contacter" title="neutral@lvswgh.be">Contact</a>
+          <button type="button" id="copyEmailBtn" class="tool-btn footer-btn" title="Copy the contact email address" data-fr="Copier l’adresse" data-fr-title="Copier l’adresse email de contact">Copy address</button>
+        </span>
+        <span class="setup-footer-group">
+          <button type="button" id="setupDownload" class="tool-btn footer-btn" data-fr="Télécharger mon texte">Download my text</button>
+          <button type="button" id="setupSettingsBtn" class="tool-btn footer-btn" data-fr="Paramètres">Settings</button>
+          <button type="button" id="langToggle" class="tool-btn footer-btn">🇫🇷 Français</button>
+        </span>
+      </nav>
     </footer>
   </main>
 
@@ -89,7 +109,7 @@
         <button type="button" class="tool-btn" id="settingsBtn" title="Monster speed, fonts, themes" data-fr="Paramètres" data-fr-title="Vitesse et force du monstre, polices, thèmes">Settings</button>
         <button type="button" class="tool-btn" id="downloadBtn" title="Save your writing as a .txt file" data-fr="Télécharger" data-fr-title="Enregistrer votre texte en fichier .txt">Download</button>
         <button type="button" class="tool-btn" id="importBtn" title="Open a .txt file into the editor" data-fr="Importer" data-fr-title="Ouvrir un fichier .txt dans l’éditeur">Import</button>
-        <input type="file" id="importInput" accept=".txt,text/plain" class="sr-only" aria-label="Import a text file" data-fr-aria="Importer un fichier texte">
+        <input type="file" id="importInput" accept=".txt,.md,text/plain,text/markdown" class="sr-only" aria-label="Import a text file" data-fr-aria="Importer un fichier texte">
       </nav>
     </header>
 
@@ -108,8 +128,11 @@
       <div class="editor-wrap">
         <div class="editor-column">
           <label class="sr-only" for="editor" data-fr="Votre texte">Your writing</label>
-          <textarea id="editor" spellcheck="true"
-            placeholder="Hello, adventurer! Reach your goal to defeat the enemy, before you run out of HP."></textarea>
+          <div class="editor-stack">
+            <div id="typeTarget" class="type-backdrop" hidden aria-hidden="true"><div id="typeTargetText"></div></div>
+            <textarea id="editor" spellcheck="true"
+              placeholder="Hello, adventurer! Reach your goal to defeat the enemy, before you run out of HP."></textarea>
+          </div>
           <section class="diff-view" id="diffView" hidden aria-label="Diff against the original text" data-fr-aria="Diff par rapport au texte original">
             <h3><span data-fr="Changements par rapport à l’original">Changes vs. original</span> <span id="diffChurn"></span></h3>
             <div id="diffContent"></div>
@@ -120,6 +143,10 @@
         <h3 data-fr="Compteur de syllabes">Syllable counter</h3>
         <p class="note" id="syllableNote"></p>
         <div id="syllableList"></div>
+      </aside>
+      <aside class="side-tools" id="typePanel" hidden aria-label="Typing meter" data-fr-aria="Compteur de frappe">
+        <h3 data-fr="Vitesse de frappe">Typing meter</h3>
+        <div id="typeStats"></div>
       </aside>
     </div>
   </main>
