@@ -62,11 +62,13 @@ export function morseEncode(text) {
   ).join("\n");
 }
 
-/** G.L.A.D.O.S. transform: text -> binary, one byte per line, bits space-separated. */
+/** G.L.A.D.O.S. transform: text -> binary, one byte per line (8 contiguous bits
+ *  per line — space-separating the bits would multiply the token count past
+ *  the diff guard and the monster would never take damage). */
 export function binaryEncode(text) {
   if (!text) return "";
   const bytes = new TextEncoder().encode(text);
-  return [...bytes].map((b) => b.toString(2).padStart(8, "0").split("").join(" ")).join("\n");
+  return [...bytes].map((b) => b.toString(2).padStart(8, "0")).join("\n");
 }
 
 /** Non-empty lines with their original index (for syllable overrides). */

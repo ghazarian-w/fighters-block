@@ -564,6 +564,13 @@ function baselineCountFor(text, mode) {
   if (mode === "fragments") return countFragmentLines(text);
   return 0; // censor counts deletions directly, no baseline offset
 }
+function lineDivergence(baseline, text) {
+  const a = (baseline || "").split("\n");
+  const b = (text || "").split("\n");
+  let diff = Math.abs(a.length - b.length);
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) diff++;
+  return diff;
+}
 function diffTokenCounts(ops) {
   let add = 0, del = 0;
   for (const op of ops || []) {
@@ -583,10 +590,12 @@ function rawProgress(text, s) {
     case "fragments": return countFragmentLines(text) - (s.baselineCount || 0);
     case "censor": return diffTokenCounts(diffWords(s.baseline || "", text).ops).del;
     case "edit": {
-      const counts = diffTokenCounts(diffWords(s.baseline || "", text).ops);
+      const d = diffWords(s.baseline || "", text);
+      if (d.tooLarge) return sessionTrait(s) === "binaryTransform" ? lineDivergence(s.baseline || "", text) : 0;
+      const counts = diffTokenCounts(d.ops);
       // Strunk: deletions count double. Otherwise the historical churn metric
       // (added/removed segments) is preserved for everyone else.
-      return sessionTrait(s) === "deletionsDouble" ? counts.add + counts.del * 2 : diffWords(s.baseline || "", text).churn;
+      return sessionTrait(s) === "deletionsDouble" ? counts.add + counts.del * 2 : d.churn;
     }
     default: return 0;
   }
@@ -696,7 +705,7 @@ function updateHud() {
   $("hudMonsterHp").textContent = monsterHp;
   $("hudMonsterTotal").textContent = monsterTotal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
-  $("hudHeroHp").textContent = hpCap !== 100 ? `${Math.max(0, Math.round(s.heroHp || 0))}/${hpCap}` : Math.max(0, Math.round(s.heroHp || 0));
+  $("hudHeroHp").textContent = `${Math.max(0, Math.round(s.heroHp || 0))}/${hpCap}`;
   $("pausedNote").hidden = !paused;
   const mb = $("monsterBar");
   const hb = $("heroBar");
@@ -799,7 +808,8 @@ function onMonsterTick() {
 }
 
 function applyAlbusFade(s) {
-  editor.style.opacity = String(Math.max(0.05, 1 - (s.revives || 0) * 0.19));
+  // Fully invisible from the 7th rewind on (1 - 7*0.15 < 0, clamped to 0).
+  editor.style.opacity = String(Math.max(0, 1 - (s.revives || 0) * 0.15));
 }
 function dealDamage(amount, monster) {
   const s = session();
@@ -814,7 +824,7 @@ function dealDamage(amount, monster) {
       s.revives = (s.revives || 0) + 1;
       s.heroHp = sessionHpCap(s);
       applyAlbusFade(s);
-      toast(L(`Tuesday again! (x${s.revives})`, `Mardi à nouveau ! (×${s.revives})`));
+      toast(L(`Revolve! (x${s.revives})`, `Révolution ! (×${s.revives})`));
     } else if (traitNow === "reboot25" && !s.rebootUsed) {
       s.rebootUsed = true;
       s.heroHp = 25;
@@ -925,7 +935,7 @@ function winFight() {
   const hero = heroById(s.heroId);
   const monster = monsterById(s.monsterId);
   $("endTitle").textContent = L("Victory!", "Victoire !");
-  const reviveNote = s.revives ? (isFr() ? ` (Mardi est arrivé ${s.revives} fois de plus.)` : ` (Tuesday happened ${s.revives} more time${s.revives === 1 ? "" : "s"}.)`) : "";
+  const reviveNote = s.revives ? (isFr() ? ` (Révolutions : ${s.revives}.)` : ` (Revolves: ${s.revives}.)`) : "";
   $("endText").textContent = isFr()
     ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}).${reviveNote} Le monstre n'a jamais été le vrai blocage, si ?`
     : `${hero ? hero.name : "Your hero"} defeated ${monster ? nameOf(monster) : "the monster"}! ` +
@@ -1251,7 +1261,7 @@ function showFight() {
   $("focusBtn").setAttribute("aria-pressed", "false");
 
   editor.value = state.text || "";
-  editor.style.opacity = session()?.revives ? String(Math.max(0.05, 1 - session().revives * 0.19)) : "1";
+  if (session()?.revives) applyAlbusFade(session()); else editor.style.opacity = "1";
   setEditorPlaceholder();
   lastEditorValue = editor.value;
 
@@ -1331,6 +1341,7 @@ function startFight() {
     activeMs: 0, clockStarted: false, correctNow: 0,
     keyCorrect: 0, keyWrong: 0, corrections: 0,
     progress: traitActive === "headstart10" ? Math.floor(goal * 0.1) : 0,
+    bonusProgress: traitActive === "headstart10" ? Math.floor(goal * 0.1) : 0,
     heroHp: hpCap,
     hpCap,
     trait: traitActive,
@@ -1417,7 +1428,7 @@ editor.addEventListener("input", (e) => {
     const trait0 = sessionTrait(s0);
     if (isInsert) {
       lastTypeAt = Date.now();
-      heal(trait0 === "regen2" ? 2 : 1);
+      if (!s0 || s0.mode !== "censor") heal(trait0 === "regen2" ? 2 : 1); // Censor: typing never heals — only deleting does
       if (s0 && s0.mode === "lines" && (trait0 === "stanzaBonus" || trait0 === "dashDouble")) {
         const insertedText = e.data || editor.value.slice(lastEditorValue.length);
         if (insertedText.includes("\n")) {
@@ -1430,7 +1441,8 @@ editor.addEventListener("input", (e) => {
         }
       }
     } else if (inputType.startsWith("delete")) {
-      if (trait0 === "bothWaysHeal") heal(1);
+      if (s0 && s0.mode === "censor") heal(Math.max(1, lastEditorValue.length - editor.value.length)); // Guillotine: +1 HP per deleted character
+      else if (trait0 === "bothWaysHeal") heal(1);
     } else if (inputType.startsWith("history")) {
       lastTypeAt = Date.now();
     }
