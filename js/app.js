@@ -132,7 +132,7 @@ function autoPause(reason) {
   if (!s || s.phase !== "fighting" || paused) return false;
   setPaused(true, false);
   const frReason = { "while the menu is open": "pendant que le menu est ouvert", "to save your text": "pour enregistrer votre texte" }[reason] || reason;
-  toast(isFr() ? `Pause ${frReason} — appuyez sur Reprendre (Ctrl+Alt+P) pour revenir.` : `Paused ${reason} — press Resume (Ctrl+Alt+P) when you're back.`, 4200);
+  toast(L(`Paused ${reason} — press Resume (Ctrl+Alt+P) when you're back.`, `Pause ${frReason} — appuyez sur Reprendre (Ctrl+Alt+P) pour revenir.`), 4200);
   return true;
 }
 
@@ -269,9 +269,9 @@ function unlockProgressText(hero) {
   const need = heroUnlockTotal(hero);
   if (!need) return "";
   const label = trackLabel(hero.track);
-  return isFr()
-    ? `Verrouillé : atteignez le niveau total ${label} de ${need} — montez le niveau d'un héros ${label} pour augmenter le total.`
-    : `Locked: reach total ${label} level ${need} \u2014 level up any ${label} hero to raise the total.`;
+  return L(
+`Locked: reach total ${label} level ${need} \u2014 level up any ${label} hero to raise the total.`,
+`Verrouillé : atteignez le niveau total ${label} de ${need} — montez le niveau d'un héros ${label} pour augmenter le total.`);
 }
 
 function renderHeroGrid() {
@@ -287,9 +287,9 @@ function renderHeroGrid() {
     btn.setAttribute("aria-checked", String(selectedHeroSlot === hero && unlocked));
     const need = heroUnlockTotal(hero);
     btn.setAttribute("aria-label", unlocked ? hero.name
-      : (hero.locked ? `? (${L("locked", "verrouillé")})` : (isFr()
-        ? `Héros verrouillé — se déverrouille au niveau total ${trackLabel(hero.track)} de ${need}`
-        : `Locked hero \u2014 unlocks at total ${trackLabel(hero.track)} level ${need}`)));
+      : (hero.locked ? `? (${L("locked", "verrouillé")})` : (L(
+`Locked hero \u2014 unlocks at total ${trackLabel(hero.track)} level ${need}`,
+`Héros verrouillé — se déverrouille au niveau total ${trackLabel(hero.track)} de ${need}`))));
     const img = document.createElement("img");
     img.src = unlocked ? hero.preview : "img/preview/0.png"; // obscured until unlocked
     img.alt = "";
@@ -299,7 +299,7 @@ function renderHeroGrid() {
     if (!unlocked && !hero.locked && need) {
       const badge = document.createElement("span");
       badge.className = "unlock-badge";
-      badge.textContent = `${isFr() ? "Niv." : "Lv"} ${need}`;
+      badge.textContent = `${L("Lv", "Niv.")} ${need}`;
       btn.appendChild(badge);
     }
     btn.addEventListener("click", () => {
@@ -328,15 +328,15 @@ function renderHeroDetail() {
   if (!heroUnlocked(hero)) {
     const need = heroUnlockTotal(hero);
     const label = trackLabel(hero.track);
-    box.innerHTML = isFr()
-      ? `<h3>Héros verrouillé</h3>
-    <div class="meta">Se déverrouille au niveau total ${escapeHtml(label)} de ${need}</div>
-    <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>
-    <p>Chaque niveau gagné par un héros ${escapeHtml(label)} augmente votre total ${escapeHtml(label)} — répartissez l'amour, ou concentrez-le sur un favori. Les deux fonctionnent.</p>`
-      : `<h3>Locked hero</h3>
+    box.innerHTML = L(
+`<h3>Locked hero</h3>
     <div class="meta">Unlocks at total ${escapeHtml(label)} level ${need}</div>
     <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>
-    <p>Every level gained by any ${escapeHtml(label)} hero raises your ${escapeHtml(label)} total \u2014 spread the love, or pour it all into one favourite. Both work.</p>`;
+    <p>Every level gained by any ${escapeHtml(label)} hero raises your ${escapeHtml(label)} total \u2014 spread the love, or pour it all into one favourite. Both work.</p>`,
+`<h3>Héros verrouillé</h3>
+    <div class="meta">Se déverrouille au niveau total ${escapeHtml(label)} de ${need}</div>
+    <p class="unlock-progress">${escapeHtml(unlockProgressText(hero))}</p>
+    <p>Chaque niveau gagné par un héros ${escapeHtml(label)} augmente votre total ${escapeHtml(label)} — répartissez l'amour, ou concentrez-le sur un favori. Les deux fonctionnent.</p>`);
     return;
   }
   const lvl = levelOf(hero.id);
@@ -347,15 +347,15 @@ function renderHeroDetail() {
   const traitLine = traitMeta
     ? `<p class="unlock-progress">${L("Trait", "Trait")} \u2014 <strong>${escapeHtml(isFr() ? traitMeta.nameFr : traitMeta.name)}</strong>: ${escapeHtml(isFr() ? traitMeta.descFr : traitMeta.desc)}${lvl >= traitNeed ? "" : ` (${L(`unlocks at hero level ${traitNeed}`, `se d\u00e9bloque au niveau de h\u00e9ros ${traitNeed}`)})`}</p>`
     : "";
-  box.innerHTML = isFr()
-    ? `
-    <h3>${escapeHtml(hero.name)} (Niveau ${lvl})</h3>
-    <div class="meta">${exp} EXP \u00b7 prochain niveau à ${nextNeed} EXP</div>
-    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`
-    : `
+  box.innerHTML = L(
+`
     <h3>${escapeHtml(hero.name)} (Level ${lvl})</h3>
     <div class="meta">${exp} EXP \u00b7 next level at ${nextNeed} EXP</div>
-    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`;
+    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`,
+`
+    <h3>${escapeHtml(hero.name)} (Niveau ${lvl})</h3>
+    <div class="meta">${exp} EXP \u00b7 prochain niveau à ${nextNeed} EXP</div>
+    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`);
 }
 
 function effectiveMonsterStats(monster, mode) {
@@ -420,22 +420,22 @@ function renderMonsterDetail() {
     lockNote += `<p class="unlock-progress">${L("Cold text: in this Editing fight the monster attacks half as often.", "Texte froid : dans ce combat d'édition, le monstre attaque deux fois moins souvent.")}</p>`;
   }
   if (!monsterUnlocked(monster)) {
-    lockNote = isFr()
-      ? `<p class="unlock-progress">Gagnez ${monster.winsToUnlock} combat${monster.winsToUnlock === 1 ? "" : "s"} pour affronter ce monstre (${state.wins} gagné${state.wins === 1 ? "" : "s"} pour l'instant).</p>`
-      : `<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`;
+    lockNote = L(
+`<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`,
+`<p class="unlock-progress">Gagnez ${monster.winsToUnlock} combat${monster.winsToUnlock === 1 ? "" : "s"} pour affronter ce monstre (${state.wins} gagné${state.wins === 1 ? "" : "s"} pour l'instant).</p>`);
   }
   if (heroModeNow === "type") {
     lockNote += `<p class="unlock-progress">${L("Typing fights scale monster damage to your goal pace: at goal pace, your word heals roughly cancel its damage. Monster speed/attack settings don't apply here — the goal sets the difficulty.", "En dactylographie, les dégâts du monstre s’ajustent à votre allure cible : à cette allure, vos soins par mot compensent environ ses dégâts. Les réglages de vitesse/attaque du monstre ne s’appliquent pas ici : c’est l’objectif qui fixe la difficulté.")}</p>`;
   }
-  box.innerHTML = isFr()
-    ? `
-    <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${displayDamage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
-    <p>${escapeHtml(descOf(monster))}</p>${lockNote}`
-    : `
+  box.innerHTML = L(
+`
     <h3>${escapeHtml(nameOf(monster))}</h3>
     <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${displayDamage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
-    <p>${escapeHtml(descOf(monster))}</p>${lockNote}`;
+    <p>${escapeHtml(descOf(monster))}</p>${lockNote}`,
+`
+    <h3>${escapeHtml(nameOf(monster))}</h3>
+    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${displayDamage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
+    <p>${escapeHtml(descOf(monster))}</p>${lockNote}`);
 }
 
 function syncGoalHint() {
@@ -485,9 +485,9 @@ function syncSetupImportPanel() {
   const name = setupImportName === "__clipboard__"
     ? L(" from clipboard", " depuis le presse-papiers")
     : setupImportName ? ` “${setupImportName}”` : "";
-  status.textContent = isFr()
-    ? `${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} ${countWords(text) === 1 ? "mot" : "mots"}, ${text.length} caractère${text.length === 1 ? "" : "s"}. ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`
-    : `${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} ${countWords(text) === 1 ? "word" : "words"}, ${text.length} ${text.length === 1 ? "character" : "characters"}. ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`;
+  status.textContent = L(
+`${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} ${countWords(text) === 1 ? "word" : "words"}, ${text.length} ${text.length === 1 ? "character" : "characters"}. ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`,
+`${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} ${countWords(text) === 1 ? "mot" : "mots"}, ${text.length} caractère${text.length === 1 ? "" : "s"}. ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`);
 }
 
 function syncFightBtn() {
@@ -502,9 +502,8 @@ function renderSetup() {
     tab.setAttribute("aria-selected", String(tab.dataset.track === selectedTrack));
   });
   $("trackBlurb").textContent = track
-    ? (isFr()
-      ? `${track.blurbFr || track.blurb}\nNiveau total ${trackLabel(track.id)} : ${totalLevelOf(track.id)}.`
-      : `${track.blurb}\nTotal ${track.label} level: ${totalLevelOf(track.id)}.`)
+    ? L(`${track.blurb}\nTotal ${track.label} level: ${totalLevelOf(track.id)}.`,
+      `${track.blurbFr || track.blurb}\nNiveau total ${trackLabel(track.id)} : ${totalLevelOf(track.id)}.`)
     : "";
   renderHeroGrid();
   renderHeroDetail();
@@ -882,13 +881,13 @@ function winFight() {
   const hero = heroById(s.heroId);
   const monster = monsterById(s.monsterId);
   $("endTitle").textContent = L("Victory!", "Victoire !");
-  const reviveNote = s.revives ? (isFr() ? ` (Révolutions : ${s.revives}.)` : ` (Revolves: ${s.revives}.)`) : "";
-  $("endText").textContent = isFr()
-    ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}).${reviveNote} Le monstre n'a jamais été le vrai blocage, si ?`
-    : `${hero ? hero.name : "Your hero"} defeated ${monster ? nameOf(monster) : "the monster"}! ` +
-      `+${expGain} EXP (now Level ${levelOf(s.heroId)}).${reviveNote} The monster was never the real blocker, was it?`;
+  const reviveNote = s.revives ? L(` (Revolves: ${s.revives}.)`, ` (Révolutions : ${s.revives}.)`) : "";
+  $("endText").textContent = L(
+`${hero ? hero.name : "Your hero"} defeated ${monster ? nameOf(monster) : "the monster"}! ` +
+      `+${expGain} EXP (now Level ${levelOf(s.heroId)}).${reviveNote} The monster was never the real blocker, was it?`,
+`${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}).${reviveNote} Le monstre n'a jamais été le vrai blocage, si ?`);
   showEndOverlaySoon();
-  const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => isFr() ? `${h.name} a rejoint le combat ! (niveau total ${trackLabel(h.track)} atteint.)` : `${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`);
+  const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => L(`${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`, `${h.name} a rejoint le combat ! (niveau total ${trackLabel(h.track)} atteint.)`));
   saveNow();
   updateHud();
   setTimeout(() => {
@@ -911,14 +910,14 @@ function loseFight(reason = "hp") {
   }
   $("endTitle").textContent = L("Knocked out!", "K.O. !");
   if (burn) {
-    $("endText").textContent = isFr()
-      ? "Votre héros est à terre — et votre texte a disparu avec lui. Page blanche, copie sauvegardée effacée : vous avez demandé des enjeux, et les enjeux ont encaissé. Respirez. Puis réécrivez-le, en mieux."
-      : "Your hero is down \u2014 and your writing is gone with it. Blank page, saved copy erased: you asked for stakes, and the stakes collected. Breathe. Then write it again, better.";
+    $("endText").textContent = L(
+"Your hero is down \u2014 and your writing is gone with it. Blank page, saved copy erased: you asked for stakes, and the stakes collected. Breathe. Then write it again, better.",
+"Votre héros est à terre — et votre texte a disparu avec lui. Page blanche, copie sauvegardée effacée : vous avez demandé des enjeux, et les enjeux ont encaissé. Respirez. Puis réécrivez-le, en mieux.");
   } else {
-    $("endText").textContent = isFr()
-      ? "Votre héros est à terre — mais vos mots sont toujours sur la page, et c’est ça qui compte. Téléchargez votre texte, reprenez votre souffle, et choisissez un monstre plus lent la prochaine fois."
-      : "Your hero is down \u2014 but your words are still on the page, and that's the part that counts. " +
-        "Download your text, catch your breath, and pick a slower monster next time.";
+    $("endText").textContent = L(
+"Your hero is down \u2014 but your words are still on the page, and that's the part that counts. " +
+        "Download your text, catch your breath, and pick a slower monster next time.",
+"Votre héros est à terre — mais vos mots sont toujours sur la page, et c’est ça qui compte. Téléchargez votre texte, reprenez votre souffle, et choisissez un monstre plus lent la prochaine fois.");
   }
   saveNow();
   updateHud();
@@ -1013,7 +1012,7 @@ function renderDiff() {
   if (!s || (s.mode !== "edit" && s.mode !== "censor")) { view.hidden = true; return; }
   view.hidden = false;
   const diff = diffWords(s.baseline || "", editor.value);
-  $("diffChurn").textContent = diff.tooLarge ? "" : isFr() ? `(${diff.churn} changement${diff.churn === 1 ? "" : "s"})` : `(${diff.churn} change${diff.churn === 1 ? "" : "s"})`;
+  $("diffChurn").textContent = diff.tooLarge ? "" : L(`(${diff.churn} change${diff.churn === 1 ? "" : "s"})`, `(${diff.churn} changement${diff.churn === 1 ? "" : "s"})`);
   if (diff.tooLarge) {
     $("diffContent").innerHTML = `<em>${L("Diff preview paused for very large texts — keep writing, your changes still count.", "Aperçu des changements en pause pour très grands textes — continuez à écrire, vos changements comptent toujours.")}</em>`;
     return;
@@ -1095,21 +1094,21 @@ function renderTypePanel() {
   const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, "0");
   const paceOk = cpmKind ? Math.round(cpm) >= s.goal : Math.round(wpm) >= s.goal;
   const paceClass = paceOk ? "pace-ok" : "pace-bad";
-  $("typeStats").innerHTML = isFr()
-    ? `<p><strong>Objectif :</strong> ${s.goal} ${cpmKind ? "caract\u00e8res/min" : "mots/min"}</p>
-       <p class="type-wpm ${paceClass}">${cpmKind ? `${cpm.toFixed(0)} CPM` : `${Math.round(wpm)} WPM`} <span>(moyenne)</span></p>
-       ${cpmKind ? `<p>Mots/min : ${Math.round(wpm)}</p>` : `<p>Caract\u00e8res/min : ${cpm.toFixed(0)}</p>`}
-       <p>Pr\u00e9cision : ${acc} %</p>
-       <p>Erreurs : ${s.keyWrong || 0} \u00b7 Corrections : ${s.corrections || 0}</p>
-       <p>Progression : ${s.correctNow || 0} / ${(s.baseline || "").length} caract\u00e8res</p>
-       <p>Temps : ${mm}:${ss}</p>`
-    : `<p><strong>Target:</strong> ${s.goal} ${cpmKind ? "characters/min" : "wpm"}</p>
+  $("typeStats").innerHTML = L(
+`<p><strong>Target:</strong> ${s.goal} ${cpmKind ? "characters/min" : "wpm"}</p>
        <p class="type-wpm ${paceClass}">${cpmKind ? `${cpm.toFixed(0)} CPM` : `${Math.round(wpm)} WPM`} <span>(average)</span></p>
        ${cpmKind ? `<p>Words/min: ${Math.round(wpm)}</p>` : `<p>Characters/min: ${cpm.toFixed(0)}</p>`}
        <p>Accuracy: ${acc}%</p>
        <p>Errors: ${s.keyWrong || 0} \u00b7 Corrections: ${s.corrections || 0}</p>
        <p>Progress: ${s.correctNow || 0} / ${(s.baseline || "").length} chars</p>
-       <p>Time: ${mm}:${ss}</p>`;
+       <p>Time: ${mm}:${ss}</p>`,
+`<p><strong>Objectif :</strong> ${s.goal} ${cpmKind ? "caract\u00e8res/min" : "mots/min"}</p>
+       <p class="type-wpm ${paceClass}">${cpmKind ? `${cpm.toFixed(0)} CPM` : `${Math.round(wpm)} WPM`} <span>(moyenne)</span></p>
+       ${cpmKind ? `<p>Mots/min : ${Math.round(wpm)}</p>` : `<p>Caract\u00e8res/min : ${cpm.toFixed(0)}</p>`}
+       <p>Pr\u00e9cision : ${acc} %</p>
+       <p>Erreurs : ${s.keyWrong || 0} \u00b7 Corrections : ${s.corrections || 0}</p>
+       <p>Progression : ${s.correctNow || 0} / ${(s.baseline || "").length} caract\u00e8res</p>
+       <p>Temps : ${mm}:${ss}</p>`);
 }
 
 function syncTypeBackdropScroll() {
@@ -1257,7 +1256,7 @@ function startFight() {
   const max = hintKey === "typecpm" ? 2000 : mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
   if (!Number.isFinite(goal) || goal < 1 || goal > max) {
     const unitLabel = isFr() ? (hint.labelFr || hint.label) : hint.label;
-    toast(isFr() ? `Entrez un objectif entre 1 et ${max} ${unitLabel}.` : `Enter a goal between 1 and ${max} ${unitLabel}.`);
+    toast(L(`Enter a goal between 1 and ${max} ${unitLabel}.`, `Entrez un objectif entre 1 et ${max} ${unitLabel}.`));
     $("goalInput").focus();
     return;
   }
@@ -1432,24 +1431,22 @@ function renderPlayerDrawer() {
   if (hero && !hero.locked) {
     const lvl = levelOf(hero.id);
     const exp = expOf(hero.id);
-    html += isFr()
-      ? `<p><strong>${escapeHtml(hero.name)}</strong> — Niveau ${lvl}<br>${exp} EXP (prochain niveau à ${expForLevel(lvl + 1)} EXP)</p>`
-      : `<p><strong>${escapeHtml(hero.name)}</strong> — Level ${lvl}<br>${exp} EXP (next level at ${expForLevel(lvl + 1)} EXP)</p>`;
+    html += L(
+`<p><strong>${escapeHtml(hero.name)}</strong> — Level ${lvl}<br>${exp} EXP (next level at ${expForLevel(lvl + 1)} EXP)</p>`,
+`<p><strong>${escapeHtml(hero.name)}</strong> — Niveau ${lvl}<br>${exp} EXP (prochain niveau à ${expForLevel(lvl + 1)} EXP)</p>`);
     for (const t of TRACKS) {
       const total = totalLevelOf(t.id);
       const tLabel = trackLabel(t.id);
       const next = HEROES.filter((h) => h.track === t.id && !heroUnlocked(h))
         .sort((a, b) => heroUnlockTotal(a) - heroUnlockTotal(b))[0];
       html += next
-        ? (isFr()
-          ? `<p><strong>total ${escapeHtml(tLabel)} : ${total}</strong> — le prochain héros se déverrouille au niveau total ${heroUnlockTotal(next)} (encore ${Math.max(0, heroUnlockTotal(next) - total)}). Continuez à monter le niveau de vos héros ${escapeHtml(tLabel)}.</p>`
-          : `<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 next hero unlocks at total level ${heroUnlockTotal(next)} (${Math.max(0, heroUnlockTotal(next) - total)} to go). Keep levelling any ${escapeHtml(t.label)} heroes.</p>`)
-        : (isFr()
-          ? `<p><strong>total ${escapeHtml(tLabel)} : ${total}</strong> — tous les héros ${escapeHtml(tLabel)} sont éveillés et prêts. \u2713</p>`
-          : `<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 every ${escapeHtml(t.label)} hero is awake and ready. \u2713</p>`);
+        ? L(`<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 next hero unlocks at total level ${heroUnlockTotal(next)} (${Math.max(0, heroUnlockTotal(next) - total)} to go). Keep levelling any ${escapeHtml(t.label)} heroes.</p>`,
+          `<p><strong>total ${escapeHtml(tLabel)} : ${total}</strong> — le prochain héros se déverrouille au niveau total ${heroUnlockTotal(next)} (encore ${Math.max(0, heroUnlockTotal(next) - total)}). Continuez à monter le niveau de vos héros ${escapeHtml(tLabel)}.</p>`)
+        : L(`<p><strong>${escapeHtml(t.label)} total: ${total}</strong> \u2014 every ${escapeHtml(t.label)} hero is awake and ready. \u2713</p>`,
+          `<p><strong>total ${escapeHtml(tLabel)} : ${total}</strong> — tous les héros ${escapeHtml(tLabel)} sont éveillés et prêts. \u2713</p>`);
     }
   }
-  html += isFr() ? `<p>Combats gagnés : <strong>${state.wins}</strong>` : `<p>Fights won: <strong>${state.wins}</strong>`;
+  html += L(`<p>Fights won: <strong>${state.wins}</strong>`, `<p>Combats gagnés : <strong>${state.wins}</strong>`);
   if (monster && !monster.locked) {
     const modeNow = s ? s.mode : heroMode(hero);
     let { interval, damage } = effectiveMonsterStats(monster, modeNow);
@@ -1458,9 +1455,9 @@ function renderPlayerDrawer() {
     const shownDamage = modeNow === "type"
       ? typePerHitDamage(monster, s ? s.goal : typingGoalForDisplay(hero && hero.trait === "cpmMode"), s ? (s.baseline || "") : (editor.value || state.text || ""), s ? (s.typeKind || "wpm") : (hero && hero.trait === "cpmMode" ? "cpm" : "wpm")).toFixed(1)
       : damage;
-    html += isFr()
-      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${shownDamage} dégâts`
-      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${shownDamage} damage`;
+    html += L(
+`<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${shownDamage} damage`,
+`<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${shownDamage} dégâts`);
   }
   html += `</p>`;
   $("playerStats").innerHTML = html;
@@ -1482,13 +1479,13 @@ function downloadText() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast(wasPaused
-    ? (isFr() ? `Texte enregistré sous ${name}. Combat en pause — Reprendre avec Ctrl+Alt+P.` : `Saved your text as ${name}. Fight paused — Resume with Ctrl+Alt+P.`)
-    : (isFr() ? "Texte enregistré sous " + name : "Saved your text as " + name));
+    ? L(`Saved your text as ${name}. Fight paused — Resume with Ctrl+Alt+P.`, `Texte enregistré sous ${name}. Combat en pause — Reprendre avec Ctrl+Alt+P.`)
+    : L("Saved your text as " + name, "Texte enregistré sous " + name));
 }
 
 async function copyContactEmail() {
   const email = "neutral@lvswgh.be";
-  const done = () => toast(isFr() ? `Adresse email copiée : ${email}` : `Email address copied: ${email}`);
+  const done = () => toast(L(`Email address copied: ${email}`, `Adresse email copiée : ${email}`));
   try {
     if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") throw new Error("no clipboard API");
     await navigator.clipboard.writeText(email);
@@ -1508,7 +1505,7 @@ async function copyContactEmail() {
     if (!ok) throw new Error("copy failed");
     done();
   } catch {
-    toast(isFr() ? `Copiez cette adresse email : ${email}` : `Copy this email address: ${email}`, 6000);
+    toast(L(`Copy this email address: ${email}`, `Copiez cette adresse email : ${email}`), 6000);
   }
 }
 
