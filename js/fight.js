@@ -683,6 +683,17 @@ export function renderTypeTarget() {
   syncTypeBackdropScroll();
 }
 
+export function syncEditorInputAttrs(isTypeFight) {
+  editor.spellcheck = !isTypeFight;
+  // Mobile keyboards autocorrect/autocapitalize by default; in Typing mode a
+  // silently rewritten character would desync the caret from the ghost text
+  // (and whole-word replacements trip the multi-char paste guard).
+  for (const attr of ["autocomplete", "autocorrect", "autocapitalize"]) {
+    if (isTypeFight) editor.setAttribute(attr, "off");
+    else editor.removeAttribute(attr);
+  }
+}
+
 export function refreshModePanels() {
   const s = session();
   const isSyllable = !!s && (s.mode === "lines" || s.mode === "haiku");
@@ -690,7 +701,7 @@ export function refreshModePanels() {
   $("diffView").hidden = !(s && (s.mode === "edit" || s.mode === "censor"));
   const isType = !!s && s.mode === "type";
   document.body.classList.toggle("type-mode", isType);
-  editor.spellcheck = !isType;
+  syncEditorInputAttrs(isType);
   $("typePanel").hidden = !isType;
   $("typeTarget").hidden = !isType;
   if (isSyllable) renderSyllablePanel();

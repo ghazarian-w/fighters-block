@@ -93,8 +93,11 @@ function fireInput(w, editor, value, inputType, data) {
   check('ghost text visible in typing mode', $('typeTarget').hidden === false);
   check('body has type-mode class', w.document.body.classList.contains('type-mode'));
   check('editor spellcheck off in typing', $('editor').spellcheck === false);
+  check('editor autocomplete/autocorrect/autocapitalize off in typing', $('editor').getAttribute('autocomplete') === 'off' && $('editor').getAttribute('autocorrect') === 'off' && $('editor').getAttribute('autocapitalize') === 'off', `ac=${$('editor').getAttribute('autocorrect')} cap=${$('editor').getAttribute('autocapitalize')}`);
   check('ghost text shows target', $('typeTargetText').textContent.includes('abc def'), $('typeTargetText').textContent);
   check('untyped ghost chars are pale todo', !!$('typeTargetText').querySelector('.t-todo'));
+  $('newMonsterBtn').click();
+  check('editor input attrs restored back in setup', $('editor').spellcheck === true && $('editor').getAttribute('autocorrect') === null && $('editor').getAttribute('autocapitalize') === null && $('editor').getAttribute('autocomplete') === null, `sc=${$('editor').spellcheck}`);
 }
 
 // ---------- Mistake makes the target letter vanish until corrected ----------

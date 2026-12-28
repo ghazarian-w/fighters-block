@@ -1,6 +1,6 @@
 import { ATTACK_OPTIONS, FONT_OPTIONS, GOAL_HINTS, HEROES, HERO_GRID, MONSTER_EDIT_INTERVAL_MULT, MONSTER_GRID, SIZE_OPTIONS, SPEED_OPTIONS, THEMES, THEME_ORDER, TRACKS, TRAITS, heroById, heroMode, heroUnlockTotal, monsterById } from "./data.js";
 import { $, editor } from "./dom.js";
-import { autoPause, hideCriticBubble, scheduleTick, session, typeDamageScaleFor, typePerHitDamage, typingGoalForDisplay } from "./fight.js";
+import { autoPause, hideCriticBubble, scheduleTick, session, syncEditorInputAttrs, typeDamageScaleFor, typePerHitDamage, typingGoalForDisplay } from "./fight.js";
 import { L, behaviorNote, descOf, isFr, nameOf, trackLabel } from "./i18n.js";
 import { saveSoon } from "./persistence.js";
 import { expOf, goalHintKeyForHero, heroTraitActive, heroUnlocked, levelOf, monsterUnlocked, sessionTrait, totalLevelOf } from "./progression.js";
@@ -327,7 +327,7 @@ export function showSetup() {
   hideCriticBubble();
   editor.style.opacity = "1";
   document.body.classList.remove("type-mode");
-  editor.spellcheck = true;
+  syncEditorInputAttrs(false);
   $("setupView").hidden = false;
   $("fightView").hidden = true;
   document.body.classList.remove("fighting");

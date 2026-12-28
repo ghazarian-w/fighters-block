@@ -57,17 +57,33 @@ static files** — the Docker/nginx deployment does not change.
   EN/FR in sync — the suites cover FR rendering. Hero names stay
   English-only and "Versus" stays untranslated (deliberate).
 
-## Phase 2b (optional, when wanted)
+## Phase 3 (done): finish the app.js split + typing-input hardening
 
-`app.js` still hosts setup rendering, the fight engine, Typing,
-drawers and boot (~1,700 lines). Splitting those into `setup.js` /
-`fight.js` needs the shared module-level scalars (`selectedTrack`,
-`paused`, timers, …) gathered into an exported object first, since
-several modules would mutate them. It's mechanical with the suites as
-the net, but it's churn without user-visible benefit, so it's left as
-a follow-up rather than done for its own sake. Likewise the
-persistence de-duplication (same text in editor/state/session/
-baseline) is only worth doing if large-text lag is ever reported.
+The ~1,700-line `app.js` is now 347 lines (boot, language/editor
+events, import/export/delete handlers). The 15 shared scalars moved
+into an exported `S` object in `js/state.js` (modules mutate its
+properties, never replace it), DOM helpers into `js/dom.js`, and the
+rest split by feature: `js/progression.js` (EXP/unlocks/traits),
+`js/setup.js` (setup rendering, settings, drawers), `js/fight.js`
+(the fight engine, Typing, HUD, critic bubble). Because the jsdom
+suites concatenate sources — which cannot catch missing ESM
+imports — wiring is verified two extra ways: `tools/check_imports.py`
+(static check, also in CI) and `tests/smoke.mjs` (boots the real
+module graph under jsdom; part of `npm test`).
+
+Scoped hardening for the Typing ghost-text overlay (the backdrop
+must stay metrically identical to the transparent textarea):
+`syncEditorInputAttrs` in `fight.js` turns off spellcheck/autocomplete/
+autocorrect/autocapitalize only during Typing fights (mobile
+autocorrect would desync the caret and trip the paste guard) and
+restores defaults in setup/other modes; `.t-ok` no longer switches
+to bold as characters complete (wider glyphs reflowed the backdrop
+and drifted the caret from the highlight); the textarea mirrors the
+backdrop's `overflow-wrap: break-word`. Covered by new run11 checks.
+
+Still deferred unless a problem is reported: persistence
+de-duplication (same text in editor/state/session/baseline) for
+large-text lag.
 
 ## Deployment
 
