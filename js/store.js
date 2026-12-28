@@ -155,6 +155,10 @@ export function save(state) {
   return safeSet(KEY, JSON.stringify(state));
 }
 
+export function saveExists() {
+  return safeGet(KEY) !== null;
+}
+
 export function wipe() {
   safeRemove(KEY);
   safeRemove(LEGACY_TEXT_KEY);

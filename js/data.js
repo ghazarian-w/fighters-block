@@ -118,10 +118,10 @@ export const HEROES = [
     preview: "img/heroes/brel.png", sprite: "img/heroes/brel.png", magicSet: "brel",
     desc: "Grand Jacques: Jacques Brel, the Belgian chansonnier who built cathedrals out of breath and consonants. Sings like every verse is a storm about to break \u2014 vintage microphone in one hand, the other conducting the weather.", descFr: "Grand Jacques : Jacques Brel, le chansonnier belge qui a bâti des cathédrales avec du souffle et des consonnes. Il chante comme si chaque couplet était un orage sur le point d’éclater — micro vintage dans une main, l’autre dirige la météo.",
     unlock: null },
-  /* TODO: write Lord Vlad's description */
   { id: "lord-vlad", track: "poetry", trait: "criticInvuln", name: "Lord Vlad",
     preview: "img/heroes/lord-vlad.png", sprite: "img/heroes/lord-vlad.png", magicSet: "lord-vlad",
-    desc: "TODO: description to be written.", descFr: "TODO : description à écrire.",
+    desc: "A villain. In a world that rewards soft language and managed appearances, he chooses severity on purpose. Noblesse oblige. He is forced to destroy with the truth anything that can be. Not because destruction is beautiful, but because denial is more corrosive than ruin. The mask is not hiding the character. The mask is the character.",
+    descFr: "Un vilain. Dans un monde qui récompense le langage doux et les apparences maîtrisées, il choisit la sévérité à dessein. Noblesse oblige. Il est contraint de détruire par la vérité tout ce qui peut l’être. Non parce que la destruction est belle, mais parce que le déni est plus corrosif que la ruine. Le masque ne cache pas le personnage. Le masque est le personnage.",
     unlock: null },
 
   /* ---- Editing track: rework existing text ---- */

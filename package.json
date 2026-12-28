@@ -1,0 +1,16 @@
+{
+  "name": "fighters-block",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fighter's Block revival. Zero-build static site (see README); Node is only used for the test suites in tests/.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node tests/run8.mjs && node tests/run9.mjs && node tests/run10.mjs && node tests/run11.mjs && node tests/run12.mjs && node tests/smoke.mjs",
+    "check-imports": "python3 tools/check_imports.py"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

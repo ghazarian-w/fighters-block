@@ -258,7 +258,7 @@ textarea#editor::placeholder { opacity: .55; }
   font-family: "Roboto", sans-serif; font-size: 17px;
   white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word;
 }
-body.type-mode textarea#editor { color: transparent; caret-color: var(--ink); tab-size: 4; }
+body.type-mode textarea#editor { color: transparent; caret-color: var(--ink); tab-size: 4; overflow-wrap: break-word; }
 body.type-mode textarea#editor::placeholder { color: transparent; }
 body.type-mode textarea#editor::selection { background: rgba(193,39,45,.18); color: transparent; }
 

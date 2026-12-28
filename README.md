@@ -129,3 +129,23 @@ survived a refresh in the original either).
 - Sound effects, streaks, per-track goals/statistics.
 - The haiku syllable estimator is a heuristic by design — manual overrides
   are the source of truth.
+
+## Development
+
+The site is zero-build static files (vanilla ES modules, no bundler) —
+any static host works; Docker/nginx is how it's deployed. Around it:
+
+- **Tests**: `npm install && npm test` runs the jsdom behaviour suites
+  in `tests/` (run8–run12). CI (`.github/workflows/tests.yml`) runs them
+  plus the page-drift and generator checks on every push/PR.
+- **Static pages**: `whatis*.html` / `credits*.html` are generated from
+  a single source — edit `tools/build_pages.py`, run it, commit the
+  regenerated HTML (never edit the HTML directly).
+- **Art**: sprite generators live in `tools/art/` — see its README for
+  provenance and regeneration commands.
+- **Dev server**: `python3 serve.py 8000` serves the site with a
+  maxed-out test save (local testing only; excluded from the Docker
+  image).
+
+See `docs/INFRASTRUCTURE.md` for what has been hardened and what is
+planned next.
