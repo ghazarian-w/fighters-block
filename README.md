@@ -69,11 +69,19 @@ names stay the same.
   using your manual syllable overrides when present.
 - **Editing** (`edit`) — damage = words added + words removed vs. the text
   as it was when the fight started. A live diff view colours additions
-  green and deletions red. Import a `.txt` to set a new original.
+  green and deletions red. Import a `.txt`/`.md` (or paste from the clipboard
+  on the setup screen) to set a new original.
+- **Typing** (`type`) — retype a supplied text exactly (paste is disabled
+  mid-fight; import a `.txt`/`.md` or clipboard text on the setup screen).
+  Progress is the correct prefix, finishing a word heals +2 HP, and monsters
+  key off your WPM pace instead of idle time. There is no instant loss for
+  being slow: a win below the goal WPM pays EXP scaled to your actual
+  average WPM. Punctuation variants (`’`/`'`, `“`/`"`, dashes, `…`/`...`)
+  count as their straight equivalents.
 
 Progress never goes backwards within a fight: deleting text can't heal the
 monster. Typing heals you +1 HP (cap 100) while the fight is running and
-unpaused. Winning grants EXP per goal unit (words 1, lines 10, haikus 10,
+unpaused (in Typing fights: +2 HP per finished word instead). Winning grants EXP per goal unit (words 1, lines 10, haikus 10,
 word changes 1); in Editing fights monster intervals are doubled —
 the text is cold, and editing is slower work than drafting — using the original
 `expToLevel` curve. Heroes unlock by track total level (the summed levels
@@ -89,6 +97,9 @@ Defined in `js/data.js` with a tick *behaviour* implemented in `js/app.js`:
 - `pauseWhileTyping` — only strikes after your typing goes quiet (Eraser Serpent, Ink Knight)
 - `idleStrikes` — doubles damage after a few idle seconds (Grasping Grimoire, Tall Dark Stranger)
 - `enrage` — attacks up to 4× faster as its HP falls (Purple Griffin, Palimpsest Dragon)
+
+In Typing fights, `pauseWhileTyping` only hits while your average WPM is
+below target and `idleStrikes` deals double damage under target pace.
 
 Opening Player/Settings or using Download/Import pauses the fight automatically.
 Shortcuts: Ctrl+Alt+P pause/resume, Ctrl+Alt+F focus mode (bare P/F also work outside the editor).
