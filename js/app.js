@@ -365,6 +365,12 @@ function renderHeroDetail() {
 
 function effectiveMonsterStats(monster, mode) {
   const m = mode || session()?.mode || "words";
+  if (m === "type") {
+    // Typing deliberately ignores the monster speed/attack settings: the goal
+    // pace itself is the difficulty dial there (see typeDamageScaleFor).
+    // Callers displaying Typing damage use typePerHitDamage, not this raw value.
+    return { interval: monster.interval || 1000, damage: monster.damage || 1 };
+  }
   const slow = m === "edit" ? MONSTER_EDIT_INTERVAL_MULT : 1; // cold text: monsters crawl in Editing
   const interval = Math.round((monster.interval || 1000) * parseFloat(state.settings.speedMul || "1") * slow);
   const damage = Math.max(1, Math.round((monster.damage || 1) * parseFloat(state.settings.attackMul || "1")));
@@ -410,7 +416,7 @@ function renderMonsterDetail() {
   const heroModeNow = heroMode(heroById(selectedHeroId));
   const { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
   const displayDamage = heroModeNow === "type"
-    ? ((monster.damage || 1) * parseFloat(state.settings.attackMul || "1") * typeDamageScaleFor(monster, typingGoalForDisplay(), editor.value || state.text || "")).toFixed(1)
+    ? typePerHitDamage(monster, typingGoalForDisplay(), editor.value || state.text || "").toFixed(1)
     : damage;
   let lockNote = "";
   if (heroModeNow === "edit") {
@@ -422,7 +428,7 @@ function renderMonsterDetail() {
       : `<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`;
   }
   if (heroModeNow === "type") {
-    lockNote += `<p class="unlock-progress">${L("Typing fights scale monster damage to your goal pace: at goal pace, your word heals roughly cancel its damage.", "En dactylographie, les dégâts du monstre s’ajustent à votre allure cible : à cette allure, vos soins par mot compensent environ ses dégâts.")}</p>`;
+    lockNote += `<p class="unlock-progress">${L("Typing fights scale monster damage to your goal pace: at goal pace, your word heals roughly cancel its damage. Monster speed/attack settings don't apply here — the goal sets the difficulty.", "En dactylographie, les dégâts du monstre s’ajustent à votre allure cible : à cette allure, vos soins par mot compensent environ ses dégâts. Les réglages de vitesse/attaque du monstre ne s’appliquent pas ici : c’est l’objectif qui fixe la difficulté.")}</p>`;
   }
   box.innerHTML = isFr()
     ? `
@@ -647,7 +653,7 @@ function effectiveIntervalMs() {
   if (!s) return 1000;
   const monster = monsterById(s.monsterId);
   if (!monster) return 1000;
-  let ms = (monster.interval || 1000) * parseFloat(state.settings.speedMul || "1");
+  let ms = (monster.interval || 1000) * (s.mode === "type" ? 1 : parseFloat(state.settings.speedMul || "1")); // Typing ignores monster-speed setting
   if (s.mode === "edit") ms *= MONSTER_EDIT_INTERVAL_MULT; // cold text slows the monster
   if (monster.behavior === "enrage") {
     const total = s.mode === "type" ? (s.textLength || 1) : s.goal;
@@ -715,7 +721,7 @@ function onMonsterTick() {
   }
   if (strike) {
     const amount = s.mode === "type"
-      ? Math.max(0.01, dmg * parseFloat(state.settings.attackMul || "1") * typeDamageScale(s, monster))
+      ? Math.max(0.01, dmg * typeDamageScale(s, monster)) // Typing ignores monster-attack setting
       : Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1")));
     dealDamage(amount, monster);
   }
@@ -958,9 +964,12 @@ function typeDamageScaleFor(monster, goal, targetText) {
   // Scales a monster's base DPS so that, at the goal pace, HP healed per second
   // roughly cancels damage taken (times the monster's toughness factor).
   // Text length then changes fight duration, not who wins: sustained pace does.
-  const speedMul = parseFloat(state.settings.speedMul || "1");
-  const attackMul = parseFloat(state.settings.attackMul || "1");
-  const baseDps = ((monster.damage || 1) * attackMul) / Math.max(0.001, ((monster.interval || 1000) * speedMul) / 1000);
+  // The monster speed/attack settings are deliberately NOT folded in: applying
+  // them would move the break-even pace off the labelled goal (at Hulk x3 plus
+  // Turret x4, "maintain 40 WPM" would secretly demand ~480 WPM), and cancelling
+  // them out — the alternative — would leave two dead dials. In Typing the goal
+  // itself is the difficulty dial, so it is the only one that counts.
+  const baseDps = ((monster.damage || 1) / Math.max(0.001, (monster.interval || 1000) / 1000));
   return (typeHealPerSecondAtGoal(goal, targetText) / Math.max(0.001, baseDps)) * (monster.typeScale || 1);
 }
 function typingGoalForDisplay() {
@@ -971,6 +980,9 @@ function typingGoalForDisplay() {
 }
 function typeDamageScale(s, monster) {
   return typeDamageScaleFor(monster, s.goal, s.baseline || "");
+}
+function typePerHitDamage(monster, goal, targetText) {
+  return (monster.damage || 1) * typeDamageScaleFor(monster, goal, targetText);
 }
 function typeCpm(s) {
   const mins = (s.activeMs || 0) / 60000;
@@ -1297,10 +1309,14 @@ function renderPlayerDrawer() {
   }
   html += isFr() ? `<p>Combats gagnés : <strong>${state.wins}</strong>` : `<p>Fights won: <strong>${state.wins}</strong>`;
   if (monster && !monster.locked) {
-    const { interval, damage } = effectiveMonsterStats(monster, s ? s.mode : heroMode(hero));
+    const modeNow = s ? s.mode : heroMode(hero);
+    const { interval, damage } = effectiveMonsterStats(monster, modeNow);
+    const shownDamage = modeNow === "type"
+      ? typePerHitDamage(monster, s ? s.goal : typingGoalForDisplay(), s ? (s.baseline || "") : (editor.value || state.text || "")).toFixed(1)
+      : damage;
     html += isFr()
-      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${damage} dégâts`
-      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${damage} damage`;
+      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${shownDamage} dégâts`
+      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${shownDamage} damage`;
   }
   html += `</p>`;
   $("playerStats").innerHTML = html;
