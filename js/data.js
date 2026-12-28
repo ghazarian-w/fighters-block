@@ -160,7 +160,7 @@ export const HEROES = [
     unlock: null },
   { id: "albus", track: "editing", trait: "restart100", name: "Albus the Rewriter",
     preview: "img/heroes/albus.png", sprite: "img/heroes/albus.png", magicSet: "albus",
-    desc: "Albus went back in time and redid the whole adventure a few times until it worked. Pocket watch, gear emblem, mustard scarf, zero regrets. If this fight goes wrong, Tuesday will simply happen again, better.", descFr: "Albus est retourné dans le passé et a refait toute l’aventure quelques fois jusqu’à ce que ça marche. Montre de poche, emblème d’engrenage, écharpe moutarde, zéro regret. Si ce combat tourne mal, mardi aura simplement lieu à nouveau, en mieux.",
+    desc: "Albus went back in time and redid the whole adventure a few times until it worked.", descFr: "Albus est retourné dans le passé et a refait toute l’aventure quelques fois jusqu’à ce que ça marche.",
     unlock: null },
   { id: "typist", track: "typing", trait: "idleNoDouble", traitLevel: 5, name: "The Typist", mode: "type",
     preview: "img/heroes/typist.png", sprite: "img/heroes/typist.png", magicSet: "typist",
