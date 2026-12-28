@@ -14,7 +14,7 @@ import {
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
   heroById, monsterById, heroMode, heroUnlockTotal, trackHeroes, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT, TRAITS,
 } from "./data.js";
-import { load, save, wipe, storageAvailable } from "./store.js";
+import { load, save, wipe, storageAvailable, saveExists } from "./store.js";
 import {
   countWords, countLines, countSentences, countFragmentLines, morseEncode, binaryEncode, lineSyllables, haikuProgress, diffWords,
   escapeHtml, expToLevel, expForLevel, HAIKU_PATTERN,
@@ -55,18 +55,34 @@ let magicCounter = 0;
 let lastTypeAt = Date.now();
 let saveTimer = null;
 let wiped = false; // after Erase: never save again (beforeunload would resurrect the old state)
+let hadSaveAtLoad = saveExists(); // did a save exist when this tab loaded? (cleared-storage guard in doSave)
+let saveWarned = false; // warn once per success-reset when a save fails
 let lastEditorValue = "";
 let lastClockAt = null;
 let setupImportName = "";
 
 const editor = $("editor");
 
+function doSave() {
+  if (wiped) return;
+  clearTimeout(saveTimer);
+  // Storage cleared underneath this open tab (site data cleared, or Erase
+  // in another tab): never resurrect the save from memory.
+  if (hadSaveAtLoad && !saveExists()) { wiped = true; return; }
+  if (save(state)) {
+    hadSaveAtLoad = true;
+    saveWarned = false;
+  } else if (!saveWarned) {
+    saveWarned = true;
+    toast(L("Warning: your progress could not be saved (browser storage is full or blocked) — download a backup of your text soon!", "Attention : votre progression n'a pas pu être enregistrée (stockage plein ou bloqué) — téléchargez bientôt une sauvegarde de votre texte !"), 8000);
+  }
+}
 function saveSoon() {
   if (wiped) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => save(state), 250);
+  saveTimer = setTimeout(doSave, 250);
 }
-function saveNow() { if (wiped) return; clearTimeout(saveTimer); save(state); }
+function saveNow() { doSave(); }
 
 function expOf(heroId) { return state.fighters[heroId]?.exp || 0; }
 function levelOf(heroId) { return expToLevel(expOf(heroId)); }
@@ -521,8 +537,8 @@ function syncSetupImportPanel() {
     ? L(" from clipboard", " depuis le presse-papiers")
     : setupImportName ? ` “${setupImportName}”` : "";
   status.textContent = isFr()
-    ? `${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} mot(s), ${text.length} caractère(s). ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`
-    : `${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} word(s), ${text.length} character(s). ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`;
+    ? `${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} ${countWords(text) === 1 ? "mot" : "mots"}, ${text.length} caractère${text.length === 1 ? "" : "s"}. ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`
+    : `${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} ${countWords(text) === 1 ? "word" : "words"}, ${text.length} ${text.length === 1 ? "character" : "characters"}. ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`;
 }
 
 function syncFightBtn() {
