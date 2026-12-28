@@ -208,6 +208,13 @@ body.fr .fight-btn { font-size: 24px; } /* « Combattre ! » fits smaller screen
   opacity: 0; transition: opacity .15s;
 }
 .stage .magic.show { opacity: 1; }
+.stage .critic-bubble {
+  position: absolute; bottom: 132px; left: 6%; max-width: 200px; z-index: 3;
+  background: var(--paper, #fffdf4); color: var(--ink, #222);
+  border: 2px solid var(--ink, #222); border-radius: 10px;
+  padding: 6px 10px; font-size: 13px; line-height: 1.35;
+  box-shadow: 2px 2px 0 rgba(0,0,0,.25);
+}
 .stage .sprite.lunge-hero { animation: lungeHero .25s ease; }
 .stage .sprite.lunge-monster { animation: lungeMonster .25s ease; }
 .stage .sprite.hurt { animation: hurtShake .25s ease; }

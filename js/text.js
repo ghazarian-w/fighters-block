@@ -27,6 +27,48 @@ export function countLines(text) {
   return text.split(/\r\n|\r|\n/).filter((l) => l.trim().length > 0).length;
 }
 
+/** Sentence count (heuristic): terminator groups (. ! ?) followed by space/end/quote. */
+export function countSentences(text) {
+  if (!text) return 0;
+  const m = text.match(/[.!?]+(?=["\u201d\u2019'"\)\]]*(?:\s|$))/g);
+  return m ? m.length : 0;
+}
+
+/** Fragment lines (Sappho): non-empty lines of at most 5 words. */
+export function countFragmentLines(text) {
+  if (!text) return 0;
+  return text.split(/\r\n|\r|\n/).filter((l) => {
+    const w = countWords(l.trim());
+    return w >= 1 && w <= 5;
+  }).length;
+}
+
+const MORSE = {
+  A:".-", B:"-...", C:"-.-.", D:"-..", E:".", F:"..-.", G:"--.", H:"....", I:"..", J:".---",
+  K:"-.-", L:".-..", M:"--", N:"-.", O:"---", P:".--.", Q:"--.-", R:".-.", S:"...", T:"-",
+  U:"..-", V:"...-", W:".--", X:"-..-", Y:"-.--", Z:"--..",
+  0:"-----", 1:".----", 2:"..---", 3:"...--", 4:"....-", 5:".....", 6:"-....", 7:"--...", 8:"---..", 9:"----.",
+  ".":".-.-.-", ",":"--..--", "?":"..--..", "'":".----.", "!":"-.-.--", "/":"-..-.", "(":"-.--.", ")":"-.--.-",
+  ":":"---...", ";":"-.-.-.", "=":"-...-", "+":".-.-.", "-":"-....-", "_":"..--.-", "\"":".-..-.", "$":"...-..-", "&":".-...", "@":".--.-.",
+};
+/** Telegraph transform: text -> Morse code (letters spaced, words " / ", lines kept). */
+export function morseEncode(text) {
+  if (!text) return "";
+  const strip = (ch) => ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return text.split("\n").map((line) =>
+    line.split(/\s+/).filter(Boolean).map((word) =>
+      [...word].map((ch) => MORSE[strip(ch).toUpperCase()] || "..--..").join(" ")
+    ).join(" / ")
+  ).join("\n");
+}
+
+/** G.L.A.D.O.S. transform: text -> binary, one byte per line, bits space-separated. */
+export function binaryEncode(text) {
+  if (!text) return "";
+  const bytes = new TextEncoder().encode(text);
+  return [...bytes].map((b) => b.toString(2).padStart(8, "0").split("").join(" ")).join("\n");
+}
+
 /** Non-empty lines with their original index (for syllable overrides). */
 export function nonEmptyLines(text) {
   if (!text) return [];
