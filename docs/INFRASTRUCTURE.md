@@ -38,32 +38,36 @@ static files** — the Docker/nginx deployment does not change.
   - The `word(s)`/`character(s)` import-status hack now pluralizes
     properly in EN and FR.
 
-## Phase 2 (next, deliberate — not rushed into this pass)
+## Phase 2 (done): leaf-module extraction + i18n sweep
 
-With the net in place, the monolith work becomes safe to do step by
-step, suites green after each move:
+- `js/state.js` owns the single save-state object; `js/persistence.js`
+  owns debounced saving (with the failure toast registered by `app.js`
+  via `onSaveFailure`); `js/toast.js` owns the toast pill; `js/i18n.js`
+  owns language selection and string helpers
+  (`isFr`/`L`/`descOf`/`nameOf`/`behaviorNote`/`trackLabel`);
+  `js/critic.js` owns Lord Vlad's quip pools and picker. `app.js`
+  imports all of them — no cycles (the leaves never import `app.js`).
+  The test harness loads the modules in dependency order.
+- Every remaining string `isFr() ? … : …` ternary in `app.js` is now
+  an `L(en, fr)` call. What still uses `isFr()` directly is logic/data,
+  not duplicated strings: dataset language swapping in `applyLang`,
+  `labelFr`/`descFr`-style lookups, the editor-placeholder *object*,
+  and the language toggle itself. With `L()` in `i18n.js` as the single
+  string entry point, a separate dictionary file isn't needed to keep
+  EN/FR in sync — the suites cover FR rendering. Hero names stay
+  English-only and "Versus" stays untranslated (deliberate).
 
-1. **`js/app.js` (1790 lines) split by feature** into ES modules —
-   setup/rendering, fight engine, Typing, player/settings drawers,
-   critic (`Lord Vlad` bubbles). It is already an ES module importing
-   `data.js`/`text.js`/`store.js`, so this is mechanical file moves,
-   no bundler and no deployment change.
-2. **i18n sweep**: the remaining ~35 string `isFr() ? … : …` ternaries
-   become `L(en, fr)` calls (the helper already exists); data-driven
-   lookups (`descFr`, `labelFr`, dataset swaps, critic pools) stay as
-   they are. A full string dictionary (`js/i18n.js`) only if the sweep
-   shows it's still worth it. Deliberate product choices stay:
-   hero names English-only, "Versus" untranslated.
-3. **Persistence, if ever needed**: de-duplicating the same text across
-   editor/state/session/baseline, and a full-save export/import beyond
-   the existing text Download. Only with a reported problem — the
-   current blob works and is compatible.
+## Phase 2b (optional, when wanted)
 
-Known limitations intentionally **not** in Phase 2 without a design
-decision (previous calls stand): the Typing ghost-text overlay's
-fragility with fonts/forced-colors and mobile autocorrect (no
-mobile-WPM redesign), and no changes to how Typing ignores the
-speed/attack settings or to any gameplay numbers.
+`app.js` still hosts setup rendering, the fight engine, Typing,
+drawers and boot (~1,700 lines). Splitting those into `setup.js` /
+`fight.js` needs the shared module-level scalars (`selectedTrack`,
+`paused`, timers, …) gathered into an exported object first, since
+several modules would mutate them. It's mechanical with the suites as
+the net, but it's churn without user-visible benefit, so it's left as
+a follow-up rather than done for its own sake. Likewise the
+persistence de-duplication (same text in editor/state/session/
+baseline) is only worth doing if large-text lag is ever reported.
 
 ## Deployment
 
