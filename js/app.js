@@ -12,11 +12,11 @@
 import {
   TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, BEHAVIOR_NOTES_TYPE, BEHAVIOR_NOTES_TYPE_FR, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
-  heroById, monsterById, heroMode, heroUnlockTotal, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT,
+  heroById, monsterById, heroMode, heroUnlockTotal, trackHeroes, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT, TRAITS,
 } from "./data.js";
 import { load, save, wipe, storageAvailable } from "./store.js";
 import {
-  countWords, countLines, lineSyllables, haikuProgress, diffWords,
+  countWords, countLines, countSentences, countFragmentLines, morseEncode, binaryEncode, lineSyllables, haikuProgress, diffWords,
   escapeHtml, expToLevel, expForLevel, HAIKU_PATTERN,
 } from "./text.js";
 
@@ -71,10 +71,35 @@ function saveNow() { if (wiped) return; clearTimeout(saveTimer); save(state); }
 function expOf(heroId) { return state.fighters[heroId]?.exp || 0; }
 function levelOf(heroId) { return expToLevel(expOf(heroId)); }
 
+/* Hero traits: snapshot into the session at Fight! so mid-fight level changes
+ * (there are none until a win) and old resumed saves behave sensibly. */
+function heroTraitActive(hero) {
+  if (!hero || !hero.trait) return null;
+  return levelOf(hero.id) >= (hero.traitLevel || 1) ? hero.trait : null;
+}
+function sessionTrait(s) {
+  if (!s) return null;
+  if ("trait" in s) return s.trait || null;
+  const h = heroById(s.heroId);
+  return h ? heroTraitActive(h) : null;
+}
+function hpCapForTrait(trait) {
+  return trait === "vitality125" ? 125 : trait === "vitality150" ? 150 : 100;
+}
+function sessionHpCap(s) { return (s && s.hpCap) || 100; }
+function goalHintKeyForHero(hero) {
+  const m = heroMode(hero);
+  return m === "type" && hero && hero.trait === "cpmMode" ? "typecpm" : m;
+}
+function goalHintForHero(hero) { return GOAL_HINTS[goalHintKeyForHero(hero)] || GOAL_HINTS.words; }
+function typePaceRounded(s) {
+  return s && s.typeKind === "cpm" ? Math.round(typeCpm(s)) : typeWpmRounded(s);
+}
+
 function unlockedHeroIds(track) {
   const ids = new Set();
   let total = 0;
-  HEROES.filter((h) => h.track === track).forEach((h, i) => {
+  trackHeroes(track).forEach((h, i) => {
     const need = i < 2 ? 0 : (TRACK_UNLOCK_TOTALS[i] || 0);
     if (total >= need || expOf(h.id) > 0) { // EXP > 0: grandfathered from the old unlock system
       ids.add(h.id);
@@ -352,20 +377,31 @@ function renderHeroDetail() {
   const lvl = levelOf(hero.id);
   const exp = expOf(hero.id);
   const nextNeed = expForLevel(lvl + 1);
+  const traitMeta = hero.trait ? TRAITS[hero.trait] : null;
+  const traitNeed = hero.traitLevel || 1;
+  const traitLine = traitMeta
+    ? `<p class="unlock-progress">${L("Trait", "Trait")} \u2014 <strong>${escapeHtml(isFr() ? traitMeta.nameFr : traitMeta.name)}</strong>: ${escapeHtml(isFr() ? traitMeta.descFr : traitMeta.desc)}${lvl >= traitNeed ? "" : ` (${L(`unlocks at hero level ${traitNeed}`, `se d\u00e9bloque au niveau de h\u00e9ros ${traitNeed}`)})`}</p>`
+    : "";
   box.innerHTML = isFr()
     ? `
     <h3>${escapeHtml(hero.name)} (Niveau ${lvl})</h3>
     <div class="meta">${exp} EXP \u00b7 prochain niveau à ${nextNeed} EXP</div>
-    <p>${escapeHtml(descOf(hero))}</p>`
+    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`
     : `
     <h3>${escapeHtml(hero.name)} (Level ${lvl})</h3>
     <div class="meta">${exp} EXP \u00b7 next level at ${nextNeed} EXP</div>
-    <p>${escapeHtml(descOf(hero))}</p>`;
+    <p>${escapeHtml(descOf(hero))}</p>${traitLine}`;
 }
 
 function effectiveMonsterStats(monster, mode) {
   const m = mode || session()?.mode || "words";
-  const slow = m === "edit" ? MONSTER_EDIT_INTERVAL_MULT : 1; // cold text: monsters crawl in Editing
+  if (m === "type") {
+    // Typing deliberately ignores the monster speed/attack settings: the goal
+    // pace itself is the difficulty dial there (see typeDamageScaleFor).
+    // Callers displaying Typing damage use typePerHitDamage, not this raw value.
+    return { interval: monster.interval || 1000, damage: monster.damage || 1 };
+  }
+  const slow = (m === "edit" || m === "censor") ? MONSTER_EDIT_INTERVAL_MULT : 1; // cold text: monsters crawl in Editing
   const interval = Math.round((monster.interval || 1000) * parseFloat(state.settings.speedMul || "1") * slow);
   const damage = Math.max(1, Math.round((monster.damage || 1) * parseFloat(state.settings.attackMul || "1")));
   return { interval, damage };
@@ -408,9 +444,14 @@ function renderMonsterDetail() {
     return;
   }
   const heroModeNow = heroMode(heroById(selectedHeroId));
-  const { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
+  const heroNow = heroById(selectedHeroId);
+  let { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
+  if (heroTraitActive(heroNow) === "interval133") interval = Math.round(interval * 1.33);
+  const displayDamage = heroModeNow === "type"
+    ? typePerHitDamage(monster, typingGoalForDisplay(heroNow && heroNow.trait === "cpmMode"), editor.value || state.text || "", heroNow && heroNow.trait === "cpmMode" ? "cpm" : "wpm").toFixed(1)
+    : damage;
   let lockNote = "";
-  if (heroModeNow === "edit") {
+  if (heroModeNow === "edit" || heroModeNow === "censor") {
     lockNote += `<p class="unlock-progress">${L("Cold text: in this Editing fight the monster attacks half as often.", "Texte froid : dans ce combat d'édition, le monstre attaque deux fois moins souvent.")}</p>`;
   }
   if (!monsterUnlocked(monster)) {
@@ -418,21 +459,25 @@ function renderMonsterDetail() {
       ? `<p class="unlock-progress">Gagnez ${monster.winsToUnlock} combat${monster.winsToUnlock === 1 ? "" : "s"} pour affronter ce monstre (${state.wins} gagné${state.wins === 1 ? "" : "s"} pour l'instant).</p>`
       : `<p class="unlock-progress">Win ${monster.winsToUnlock} fight${monster.winsToUnlock === 1 ? "" : "s"} to face this monster (${state.wins} won so far).</p>`;
   }
+  if (heroModeNow === "type") {
+    lockNote += `<p class="unlock-progress">${L("Typing fights scale monster damage to your goal pace: at goal pace, your word heals roughly cancel its damage. Monster speed/attack settings don't apply here — the goal sets the difficulty.", "En dactylographie, les dégâts du monstre s’ajustent à votre allure cible : à cette allure, vos soins par mot compensent environ ses dégâts. Les réglages de vitesse/attaque du monstre ne s’appliquent pas ici : c’est l’objectif qui fixe la difficulté.")}</p>`;
+  }
   box.innerHTML = isFr()
     ? `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${damage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
+    <div class="meta">Attaque toutes les ${(interval / 1000).toFixed(1)}s · ${displayDamage} dégâts · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`
     : `
     <h3>${escapeHtml(nameOf(monster))}</h3>
-    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${damage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
+    <div class="meta">Attacks every ${(interval / 1000).toFixed(1)}s · ${displayDamage} damage · ${escapeHtml(behaviorNote(monster.behavior, heroModeNow))}</div>
     <p>${escapeHtml(descOf(monster))}</p>${lockNote}`;
 }
 
 function syncGoalHint() {
   const hero = heroById(selectedHeroId);
   const mode = heroMode(hero);
-  const hint = GOAL_HINTS[mode];
+  const hintKey = goalHintKeyForHero(hero);
+  const hint = GOAL_HINTS[hintKey] || GOAL_HINTS[mode];
   $("goalUnit").textContent = isFr() ? (hint.labelFr || hint.label) : hint.label;
   $("goalVerb").textContent = mode === "type"
     ? L("Maintain", "Maintenez")
@@ -441,13 +486,16 @@ function syncGoalHint() {
     ? "."
     : L("before the monster knocks you out.", "avant que le monstre ne vous mette K.O.");
   $("goalHint").textContent =
-    mode === "edit" ? L("Tip: paste or import the draft you want to rework first — Fight! takes it as the original.", "Astuce : collez ou importez le brouillon à retravailler d'abord — Fight ! le prend comme original.")
+    hintKey === "typecpm" ? L("Tip: this fight counts characters per minute, not WPM. Import the text first, then Fight!\u2014 curly punctuation variants count as straight.", "Astuce : ce combat compte les caract\u00e8res par minute, pas les mots. Importez le texte d'abord, puis Combattre ! \u2014 les variantes courbes de ponctuation comptent comme droites.")
+    : mode === "sentences" ? L("Tip: only finished sentences count \u2014 end them with . ! or ?", "Astuce : seules les phrases termin\u00e9es comptent \u2014 terminez-les par . ! ou ?")
+    : mode === "fragments" ? L("Tip: only short lines (5 words or fewer) count. Broken pieces, beautifully.", "Astuce : seules les lignes courtes (5 mots ou moins) comptent. Des fragments, en beaut\u00e9.")
+    : (mode === "edit" || mode === "censor") ? L("Tip: paste or import the draft you want to rework first — Fight! takes it as the original.", "Astuce : collez ou importez le brouillon à retravailler d'abord — Fight ! le prend comme original.")
     : mode === "haiku" ? L("Tip: only lines that make a true 5-7-5 haiku count. Correct syllables by hand in the counter.", "Astuce : seuls les vers qui forment un vrai haïku 5-7-5 comptent. Corrigez les syllabes à la main dans le compteur.")
     : mode === "type" ? L("Tip: import or paste the text to type first, then Fight! Maintain your WPM average at the goal \u2014 curly punctuation variants count as straight.", "Astuce : importez ou collez d\u2019abord le texte \u00e0 taper, puis Combattre ! Maintenez votre moyenne en WPM \u00e0 l\u2019objectif \u2014 les variantes courbes de ponctuation comptent comme droites.")
     : "";
   const input = $("goalInput");
   if (!goalDirty) input.value = hint.suggested;
-  input.max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
+  input.max = hintKey === "typecpm" ? 2000 : mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
 }
 
 function syncSetupImportPanel() {
@@ -512,7 +560,24 @@ function baselineCountFor(text, mode) {
   if (mode === "words" || mode === "edit" || mode === "type") return countWords(text);
   if (mode === "lines") return countLines(text);
   if (mode === "haiku") return haikuProgress(text, {}).verses;
-  return 0;
+  if (mode === "sentences") return countSentences(text);
+  if (mode === "fragments") return countFragmentLines(text);
+  return 0; // censor counts deletions directly, no baseline offset
+}
+function lineDivergence(baseline, text) {
+  const a = (baseline || "").split("\n");
+  const b = (text || "").split("\n");
+  let diff = Math.abs(a.length - b.length);
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) diff++;
+  return diff;
+}
+function diffTokenCounts(ops) {
+  let add = 0, del = 0;
+  for (const op of ops || []) {
+    if (op.type === "add") add += countWords(op.text);
+    else if (op.type === "del") del += countWords(op.text);
+  }
+  return { add, del };
 }
 
 /** Raw (non-monotonic) progress of `text` under the active session. */
@@ -521,7 +586,17 @@ function rawProgress(text, s) {
     case "words": return countWords(text) - s.baselineCount;
     case "lines": return countLines(text) - s.baselineCount;
     case "haiku": return haikuProgress(text, s.syllableOverrides || {}).verses - (s.baselineCount || 0);
-    case "edit": return diffWords(s.baseline || "", text).churn;
+    case "sentences": return countSentences(text) - s.baselineCount;
+    case "fragments": return countFragmentLines(text) - (s.baselineCount || 0);
+    case "censor": return diffTokenCounts(diffWords(s.baseline || "", text).ops).del;
+    case "edit": {
+      const d = diffWords(s.baseline || "", text);
+      if (d.tooLarge) return sessionTrait(s) === "binaryTransform" ? lineDivergence(s.baseline || "", text) : 0;
+      const counts = diffTokenCounts(d.ops);
+      // Strunk: deletions count double. Otherwise the historical churn metric
+      // (added/removed segments) is preserved for everyone else.
+      return sessionTrait(s) === "deletionsDouble" ? counts.add + counts.del * 2 : d.churn;
+    }
     default: return 0;
   }
 }
@@ -588,7 +663,8 @@ function updateProgressFromText() {
       if (!/\s/.test(target[p - 1]) && (p === target.length || /\s/.test(target[p]))) completedWords++;
     }
     s.progress = nextProgress;
-    if (completedWords > 0) heal(completedWords * 2); // Typing heals only on finished words
+    const wordHeal = sessionTrait(s) === "healWord1" ? 1 : sessionTrait(s) === "healWord4" ? 4 : 2;
+    if (completedWords > 0) heal(completedWords * wordHeal); // Typing heals only on finished words
     if (s.phase === "fighting" && target.length > 0 && c >= target.length) {
       winFight(); // finishing always wins; EXP scales to your actual average WPM
     }
@@ -597,9 +673,16 @@ function updateProgressFromText() {
     renderTypeTarget();
     return;
   }
+  const prevProgress = s.progress || 0;
   const raw = rawProgress(editor.value, s);
+  if (sessionTrait(s) === "actPayoff" && raw > (s.payoffMark || 0)) {
+    const crossed = Math.floor(raw / 10) - Math.floor((s.payoffMark || 0) / 10);
+    s.payoffMark = raw;
+    if (crossed > 0) { s.bonusProgress = (s.bonusProgress || 0) + crossed; heal(5 * crossed); }
+  }
   // Deleting text never heals the monster: progress only moves forward.
-  s.progress = Math.max(s.progress || 0, raw, 0);
+  // Trait bonuses live in bonusProgress so raw catch-up cannot absorb them.
+  s.progress = Math.max(prevProgress, raw + (s.bonusProgress || 0), 0);
   if (s.phase === "fighting" && s.progress >= s.goal) winFight();
   updateHud();
 }
@@ -616,12 +699,13 @@ function updateHud() {
   const monsterTotal = s.mode === "type" ? (s.textLength || 1) : s.goal;
   const monsterHp = Math.max(0, monsterTotal - (s.progress || 0));
   const mFrac = monsterTotal > 0 ? monsterHp / monsterTotal : 0;
-  const hFrac = clamp((s.heroHp || 0) / 100, 0, 1);
+  const hpCap = sessionHpCap(s);
+  const hFrac = clamp((s.heroHp || 0) / hpCap, 0, 1);
   $("hudMonsterName").textContent = monster ? nameOf(monster) : L("Monster", "Monstre");
   $("hudMonsterHp").textContent = monsterHp;
   $("hudMonsterTotal").textContent = monsterTotal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
-  $("hudHeroHp").textContent = Math.max(0, s.heroHp || 0);
+  $("hudHeroHp").textContent = `${Math.max(0, Math.round(s.heroHp || 0))}/${hpCap}`;
   $("pausedNote").hidden = !paused;
   const mb = $("monsterBar");
   const hb = $("heroBar");
@@ -641,12 +725,15 @@ function effectiveIntervalMs() {
   if (!s) return 1000;
   const monster = monsterById(s.monsterId);
   if (!monster) return 1000;
-  let ms = (monster.interval || 1000) * parseFloat(state.settings.speedMul || "1");
-  if (s.mode === "edit") ms *= MONSTER_EDIT_INTERVAL_MULT; // cold text slows the monster
+  let ms = (monster.interval || 1000) * (s.mode === "type" ? 1 : parseFloat(state.settings.speedMul || "1")); // Typing ignores monster-speed setting
+  if (sessionTrait(s) === "interval133") ms *= 1.33; // Rose sees the blows coming
+  if (s.mode === "edit" || s.mode === "censor") ms *= MONSTER_EDIT_INTERVAL_MULT; // cold text slows the monster
   if (monster.behavior === "enrage") {
     const total = s.mode === "type" ? (s.textLength || 1) : s.goal;
     const frac = total > 0 ? Math.max(0, total - (s.progress || 0)) / total : 0;
-    ms *= 0.25 + 0.75 * frac; // four times faster near death
+    let ramp = s.mode === "type" ? 0.55 + 0.45 * frac : 0.25 + 0.75 * frac; // Typing: gentler ramp (max ~1.8x DPS)
+    if (sessionTrait(s) === "enrageHalf") ramp = (1 + ramp) / 2;
+    ms *= ramp;
   }
   return Math.max(60, ms);
 }
@@ -675,17 +762,20 @@ function onMonsterTick() {
   const idleMs = now - lastTypeAt;
   let dmg = monster.damage || 1;
   let strike = true;
+  let pauseMul = 1;
+  const traitNow = sessionTrait(s);
 
   if (s.mode === "type") {
     // Typing fights are about pace, not pauses: idle time is ignored.
-    const belowPace = !s.clockStarted || typeWpmRounded(s) < s.goal;
+    const belowPace = !s.clockStarted || typePaceRounded(s) < s.goal;
     switch (monster.behavior) {
       case "pauseWhileTyping":
-        strike = belowPace; // only lands hits while your average WPM is under target
+        strike = belowPace; // only lands hits while your pace is under target
+        if (traitNow === "pauseHalf") pauseMul = 0.5;
         break;
       case "idleStrikes":
         strike = true;
-        if (belowPace) dmg *= 2; // creeps in harder while you're under target pace
+        if (belowPace && traitNow !== "idleNoDouble") dmg *= 2; // creeps in harder while you're under target pace
         break;
       case "enrage":
       case "steady":
@@ -696,10 +786,11 @@ function onMonsterTick() {
     switch (monster.behavior) {
       case "pauseWhileTyping":
         strike = idleMs >= 1500;
+        if (traitNow === "pauseHalf") pauseMul = 0.5;
         break;
       case "idleStrikes":
         strike = idleMs >= 1200;
-        if (idleMs >= 4000) dmg *= 2;
+        if (idleMs >= 4000 && traitNow !== "idleNoDouble") dmg *= 2;
         break;
       case "enrage":
       case "steady":
@@ -707,14 +798,41 @@ function onMonsterTick() {
         strike = true;
     }
   }
-  if (strike) dealDamage(Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1"))), monster);
+  if (strike) {
+    const amount = s.mode === "type"
+      ? Math.max(0.01, dmg * typeDamageScale(s, monster)) // Typing ignores monster-attack setting
+      : Math.max(1, Math.round(dmg * parseFloat(state.settings.attackMul || "1")));
+    dealDamage(amount * pauseMul, monster);
+  }
   scheduleTick();
 }
 
+function applyAlbusFade(s) {
+  // Fully invisible from the 7th rewind on (1 - 7*0.15 < 0, clamped to 0).
+  editor.style.opacity = String(Math.max(0, 1 - (s.revives || 0) * 0.15));
+}
 function dealDamage(amount, monster) {
   const s = session();
   if (!s || s.phase !== "fighting") return;
-  s.heroHp = Math.max(0, (s.heroHp || 0) - amount);
+  const traitNow = sessionTrait(s);
+  if (traitNow === "criticInvuln") return; // Lord Vlad does not do damage taken
+  if (traitNow === "effortless") amount *= 0.5;
+  else if (traitNow === "armor75") amount *= 0.75;
+  s.heroHp = (s.heroHp || 0) - amount;
+  if (s.heroHp <= 0) {
+    if (traitNow === "restart100") {
+      s.revives = (s.revives || 0) + 1;
+      s.heroHp = sessionHpCap(s);
+      applyAlbusFade(s);
+      toast(L(`Revolve! (x${s.revives})`, `Révolution ! (×${s.revives})`));
+    } else if (traitNow === "reboot25" && !s.rebootUsed) {
+      s.rebootUsed = true;
+      s.heroHp = 25;
+      toast(L("Rebooted! Back at 25 HP.", "Redémarré ! De retour à 25 PV."));
+    } else {
+      s.heroHp = 0;
+    }
+  }
 
   const flash = $("damageFlash");
   if (!reducedMotion) {
@@ -740,7 +858,7 @@ function dealDamage(amount, monster) {
 function heal(amount = 1) {
   const s = session();
   if (!s || paused || s.phase !== "fighting") return;
-  s.heroHp = clamp((s.heroHp || 0) + amount, 0, 100);
+  s.heroHp = clamp((s.heroHp || 0) + amount, 0, sessionHpCap(s));
   const hero = heroById(s.heroId);
   if (hero && hero.magicSet && !reducedMotion) {
     const magic = $("magicSprite");
@@ -750,6 +868,43 @@ function heal(amount = 1) {
     clearTimeout(magicHideTimer);
     magicHideTimer = setTimeout(() => magic.classList.remove("show"), 160);
   }
+}
+
+/* ----- Lord Vlad, critic in the stands ----- */
+
+const CRITIC_GENERIC = {
+  en: ["A bold choice of word. Questionable, but bold.", "I have read worse. Recently. With effort.", "The monster is winning on style points.", "Keep going. Or don't. I'm not paid by the line.", "Hmm. The blank parts are the strongest so far.", "Somewhere, a dictionary just sighed.", "Is that a sentence, or a rumour of one?", "Your fingering of the keyboard is... audible."],
+  fr: ["Un choix de mot audacieux. Discutable, mais audacieux.", "J'ai lu pire. Récemment. Avec effort.", "Le monstre gagne aux points de style.", "Continuez. Ou pas. Je ne suis pas payé à la ligne.", "Les passages vides sont les plus forts pour l'instant.", "Quelque part, un dictionnaire vient de soupirer.", "C'est une phrase, ou la rumeur d'une phrase ?", "Votre frappe... s'entend."],
+};
+const CRITIC_BLANK = { en: ["A blank page. Courageous.", "Nothing yet. The tension is unbearable."], fr: ["Une page blanche. Courageux.", "Rien encore. La tension est insupportable."] };
+const CRITIC_LONG = { en: ["One sentence, no survivors.", "That line has its own weather system."], fr: ["Une phrase, aucun survivant.", "Cette ligne a son propre système météo."] };
+const CRITIC_SHORT = { en: ["Terse. A haiku would blush.", "Short lines. Are you afraid of commitment?"], fr: ["Sobre. Un haïku rougirait.", "Des lignes courtes. Vous craignez l'engagement ?"] };
+const CRITIC_NEAR = { en: ["Almost there. Do try to land it.", "The ending is in sight. Ruin it beautifully."], fr: ["Presque. Essayez de bien atterrir.", "La fin est en vue. Gâchez-la magnifiquement."] };
+let criticHideTimer = null;
+function criticPick(s) {
+  const pickFrom = (p) => p[((s.criticIdx = (s.criticIdx || 0) + 1) % p.length)];
+  const lines = editor.value.split("\n");
+  const lastLine = (lines[lines.length - 1] || "").trim();
+  if ((s.progress || 0) >= (s.goal || 1) * 0.8) return pickFrom(isFr() ? CRITIC_NEAR.fr : CRITIC_NEAR.en);
+  if (countWords(lastLine) > 24) return pickFrom(isFr() ? CRITIC_LONG.fr : CRITIC_LONG.en);
+  if ((s.progress || 0) === 0) return pickFrom(isFr() ? CRITIC_BLANK.fr : CRITIC_BLANK.en);
+  if (countWords(lastLine) > 0 && countWords(lastLine) <= 3 && (s.progress || 0) > 3) return pickFrom(isFr() ? CRITIC_SHORT.fr : CRITIC_SHORT.en);
+  return pickFrom(isFr() ? CRITIC_GENERIC.fr : CRITIC_GENERIC.en);
+}
+function hideCriticBubble() {
+  const b = $("criticBubble");
+  if (b) b.hidden = true;
+}
+function showCriticBubble() {
+  const s = session();
+  if (!s || s.phase !== "fighting" || paused || document.hidden || $("fightView").hidden) { hideCriticBubble(); return; }
+  if (sessionTrait(s) !== "criticInvuln") { hideCriticBubble(); return; }
+  const b = $("criticBubble");
+  if (!b) return;
+  b.textContent = criticPick(s);
+  b.hidden = false;
+  clearTimeout(criticHideTimer);
+  criticHideTimer = setTimeout(hideCriticBubble, 5200);
 }
 
 /* ----- win / lose ----- */
@@ -762,23 +917,29 @@ function winFight() {
   const s = session();
   if (!s || s.phase !== "fighting") return;
   s.phase = "won";
-  s.heroHp = clamp(s.heroHp || 0, 0, 100);
+  s.heroHp = clamp(s.heroHp || 0, 0, sessionHpCap(s));
   if (!state.fighters[s.heroId]) state.fighters[s.heroId] = { exp: 0 };
   const unlockedBefore = new Set(HEROES.filter((h) => heroUnlocked(h)).map((h) => h.id));
   const expPerUnit = GOAL_HINTS[s.mode]?.expPerUnit || 1;
-  const expGain = s.mode === "type"
-    ? Math.max(1, Math.min(s.goal, typeWpmRounded(s))) * expPerUnit
+  let expGain = s.mode === "type"
+    ? (s.typeKind === "cpm"
+      ? Math.max(1, Math.round(Math.min(s.goal, Math.round(typeCpm(s))) / 5))
+      : Math.max(1, Math.min(s.goal, typeWpmRounded(s)))) * expPerUnit
     : s.goal * expPerUnit;
+  const winTrait = sessionTrait(s);
+  if (winTrait === "exp50") expGain = Math.round(expGain * 1.5);
+  else if (winTrait === "effortless") expGain = Math.round(expGain * 2);
   state.fighters[s.heroId].exp += expGain;
   state.wins += 1;
 
   const hero = heroById(s.heroId);
   const monster = monsterById(s.monsterId);
   $("endTitle").textContent = L("Victory!", "Victoire !");
+  const reviveNote = s.revives ? (isFr() ? ` (Révolutions : ${s.revives}.)` : ` (Revolves: ${s.revives}.)`) : "";
   $("endText").textContent = isFr()
-    ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}). Le monstre n'a jamais été le vrai blocage, si ?`
+    ? `${hero ? hero.name : "Votre héros"} a vaincu ${monster ? nameOf(monster) : "le monstre"} ! +${expGain} EXP (maintenant niveau ${levelOf(s.heroId)}).${reviveNote} Le monstre n'a jamais été le vrai blocage, si ?`
     : `${hero ? hero.name : "Your hero"} defeated ${monster ? nameOf(monster) : "the monster"}! ` +
-      `+${expGain} EXP (now Level ${levelOf(s.heroId)}). The monster was never the real blocker, was it?`;
+      `+${expGain} EXP (now Level ${levelOf(s.heroId)}).${reviveNote} The monster was never the real blocker, was it?`;
   showEndOverlaySoon();
   const unlockMsgs = newlyUnlockedHeroes(unlockedBefore).map((h) => isFr() ? `${h.name} a rejoint le combat ! (niveau total ${trackLabel(h.track)} atteint.)` : `${h.name} joined the fight! (${trackLabel(h.track)} total level reached.)`);
   saveNow();
@@ -902,7 +1063,7 @@ function scheduleDiffRender() {
 function renderDiff() {
   const s = session();
   const view = $("diffView");
-  if (!s || s.mode !== "edit") { view.hidden = true; return; }
+  if (!s || (s.mode !== "edit" && s.mode !== "censor")) { view.hidden = true; return; }
   view.hidden = false;
   const diff = diffWords(s.baseline || "", editor.value);
   $("diffChurn").textContent = diff.tooLarge ? "" : isFr() ? `(${diff.churn} changement${diff.churn === 1 ? "" : "s"})` : `(${diff.churn} change${diff.churn === 1 ? "" : "s"})`;
@@ -934,6 +1095,42 @@ function typeWpmRounded(s) {
   // a displayed "20 WPM" against a 20 target must never read as "too slow".
   return Math.round(typeWpm(s));
 }
+function typeHealPerSecondAtGoal(goal, targetText, kind = "wpm") {
+  // Expected HP/second from word heals (+2 HP per finished word) if the player
+  // types exactly at the goal WPM, given this text's average word length.
+  const text = targetText || "";
+  const words = Math.max(1, countWords(text));
+  const avgCharsPerWord = text ? Math.max(1, text.length / words) : 6;
+  const charsPerSecond = kind === "cpm" ? goal / 60 : goal * 5 / 60;
+  const wordsPerSecond = charsPerSecond / avgCharsPerWord;
+  return 2 * wordsPerSecond;
+}
+function typeDamageScaleFor(monster, goal, targetText, kind = "wpm") {
+  // Scales a monster's base DPS so that, at the goal pace, HP healed per second
+  // roughly cancels damage taken (times the monster's toughness factor).
+  // Text length then changes fight duration, not who wins: sustained pace does.
+  // The monster speed/attack settings are deliberately NOT folded in: applying
+  // them would move the break-even pace off the labelled goal (at Hulk x3 plus
+  // Turret x4, "maintain 40 WPM" would secretly demand ~480 WPM), and cancelling
+  // them out — the alternative — would leave two dead dials. In Typing the goal
+  // itself is the difficulty dial, so it is the only one that counts.
+  const baseDps = ((monster.damage || 1) / Math.max(0.001, (monster.interval || 1000) / 1000));
+  return (typeHealPerSecondAtGoal(goal, targetText, kind) / Math.max(0.001, baseDps)) * (monster.typeScale || 1);
+}
+function typingGoalForDisplay(cpm = false) {
+  // The goal input can still hold another track's value while switching tracks;
+  // fall back to the Typing suggestion outside the Typing range.
+  const g = parseInt($("goalInput").value, 10);
+  const max = cpm ? 2000 : 250;
+  const fallback = cpm ? (GOAL_HINTS.typecpm.suggested || 250) : (GOAL_HINTS.type.suggested || 40);
+  return Number.isFinite(g) && g >= 1 && g <= max ? g : fallback;
+}
+function typeDamageScale(s, monster) {
+  return typeDamageScaleFor(monster, s.goal, s.baseline || "", s.typeKind || "wpm");
+}
+function typePerHitDamage(monster, goal, targetText, kind = "wpm") {
+  return (monster.damage || 1) * typeDamageScaleFor(monster, goal, targetText, kind);
+}
 function typeCpm(s) {
   const mins = (s.activeMs || 0) / 60000;
   return mins > 0 ? (s.correctNow || 0) / mins : 0;
@@ -944,24 +1141,26 @@ function renderTypePanel() {
   if (!s || s.mode !== "type") return;
   pumpClock(Date.now());
   const wpm = typeWpm(s), cpm = typeCpm(s);
+  const cpmKind = s.typeKind === "cpm";
   const totalKeys = (s.keyCorrect || 0) + (s.keyWrong || 0);
   const acc = totalKeys ? Math.round(100 * (s.keyCorrect || 0) / totalKeys) : 100;
   const secs = Math.floor((s.activeMs || 0) / 1000);
   const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, "0");
-  const paceOk = Math.round(wpm) >= s.goal;
+  const paceOk = cpmKind ? Math.round(cpm) >= s.goal : Math.round(wpm) >= s.goal;
+  const paceClass = paceOk ? "pace-ok" : "pace-bad";
   $("typeStats").innerHTML = isFr()
-    ? `<p><strong>Objectif :</strong> ${s.goal} mots/min</p>
-       <p class="type-wpm ${paceOk ? "pace-ok" : "pace-bad"}">${Math.round(wpm)} WPM <span>(moyenne)</span></p>
-       <p>Caractères/min : ${cpm.toFixed(0)}</p>
-       <p>Précision : ${acc} %</p>
-       <p>Erreurs : ${s.keyWrong || 0} · Corrections : ${s.corrections || 0}</p>
-       <p>Progression : ${s.correctNow || 0} / ${(s.baseline || "").length} caractères</p>
+    ? `<p><strong>Objectif :</strong> ${s.goal} ${cpmKind ? "caract\u00e8res/min" : "mots/min"}</p>
+       <p class="type-wpm ${paceClass}">${cpmKind ? `${cpm.toFixed(0)} CPM` : `${Math.round(wpm)} WPM`} <span>(moyenne)</span></p>
+       ${cpmKind ? `<p>Mots/min : ${Math.round(wpm)}</p>` : `<p>Caract\u00e8res/min : ${cpm.toFixed(0)}</p>`}
+       <p>Pr\u00e9cision : ${acc} %</p>
+       <p>Erreurs : ${s.keyWrong || 0} \u00b7 Corrections : ${s.corrections || 0}</p>
+       <p>Progression : ${s.correctNow || 0} / ${(s.baseline || "").length} caract\u00e8res</p>
        <p>Temps : ${mm}:${ss}</p>`
-    : `<p><strong>Target:</strong> ${s.goal} wpm</p>
-       <p class="type-wpm ${paceOk ? "pace-ok" : "pace-bad"}">${Math.round(wpm)} WPM <span>(average)</span></p>
-       <p>Characters/min: ${cpm.toFixed(0)}</p>
+    : `<p><strong>Target:</strong> ${s.goal} ${cpmKind ? "characters/min" : "wpm"}</p>
+       <p class="type-wpm ${paceClass}">${cpmKind ? `${cpm.toFixed(0)} CPM` : `${Math.round(wpm)} WPM`} <span>(average)</span></p>
+       ${cpmKind ? `<p>Words/min: ${Math.round(wpm)}</p>` : `<p>Characters/min: ${cpm.toFixed(0)}</p>`}
        <p>Accuracy: ${acc}%</p>
-       <p>Errors: ${s.keyWrong || 0} · Corrections: ${s.corrections || 0}</p>
+       <p>Errors: ${s.keyWrong || 0} \u00b7 Corrections: ${s.corrections || 0}</p>
        <p>Progress: ${s.correctNow || 0} / ${(s.baseline || "").length} chars</p>
        <p>Time: ${mm}:${ss}</p>`;
 }
@@ -1000,7 +1199,7 @@ function refreshModePanels() {
   const s = session();
   const isSyllable = !!s && (s.mode === "lines" || s.mode === "haiku");
   $("syllablePanel").hidden = !isSyllable;
-  $("diffView").hidden = !(s && s.mode === "edit");
+  $("diffView").hidden = !(s && (s.mode === "edit" || s.mode === "censor"));
   const isType = !!s && s.mode === "type";
   document.body.classList.toggle("type-mode", isType);
   editor.spellcheck = !isType;
@@ -1013,6 +1212,8 @@ function refreshModePanels() {
 /* ------------------------------- view switching ------------------------------- */
 
 function showSetup() {
+  hideCriticBubble();
+  editor.style.opacity = "1";
   document.body.classList.remove("type-mode");
   editor.spellcheck = true;
   $("setupView").hidden = false;
@@ -1031,12 +1232,18 @@ function setEditorPlaceholder() {
     lines: "Écrivez un vers, appuyez sur Entrée, écrivez-en un autre. Chaque vers frappe le monstre.",
     haiku: "Cinq syllabes, puis sept, puis cinq. Trois vers véritables = un coup. Le compteur de syllabes est sur le côté.",
     edit: "Retravaillez votre texte ici. Les ajouts brillent en vert et les suppressions en rouge dans la vue des changements ci-dessous.",
+    censor: "Supprimez des mots\u202f: seules les suppressions comptent contre le monstre.",
+    sentences: "\u00c9crivez des phrases termin\u00e9es (. ! ?) \u2014 chacune frappe le monstre.",
+    fragments: "\u00c9crivez de courtes lignes (5 mots ou moins) \u2014 chaque fragment compte.",
     type: "Tapez le texte pâle exactement, aussi vite que possible. Terminer un mot soigne +2 PV ; une erreur fait disparaître la lettre jusqu’à la correction. Le collage est désactivé.",
   } : {
     words: "Hello, adventurer! Keep writing to hurt the monster — pause it any time from the toolbar above.",
     lines: "Write a line, press Enter, write another. Every line hits the monster.",
     haiku: "Five syllables, then seven, then five. Three true lines = one hit. The syllable counter is on the side.",
     edit: "Rework your text here. Additions glow green and deletions red in the changes view below.",
+    censor: "Delete words: only deletions count against the monster.",
+    sentences: "Write finished sentences (. ! ?) \u2014 each one hits the monster.",
+    fragments: "Write short lines (5 words or fewer) \u2014 each fragment counts.",
     type: "Type the pale text exactly, as fast as you can. Finishing a word heals +2 HP; a mistake makes that letter vanish until you backspace. Paste is disabled.",
   };
   editor.placeholder = placeholders[s.mode] || placeholders.words;
@@ -1054,6 +1261,7 @@ function showFight() {
   $("focusBtn").setAttribute("aria-pressed", "false");
 
   editor.value = state.text || "";
+  if (session()?.revives) applyAlbusFade(session()); else editor.style.opacity = "1";
   setEditorPlaceholder();
   lastEditorValue = editor.value;
 
@@ -1085,6 +1293,7 @@ function showFight() {
     if (!s.acknowledged) $("endOverlay").hidden = false;
   }
   editor.focus();
+  if (sessionTrait(s) === "criticInvuln") setTimeout(showCriticBubble, 1200);
 }
 
 /* ------------------------------- starting / ending fights ------------------------------- */
@@ -1095,9 +1304,10 @@ function startFight() {
   if (!hero || !heroUnlocked(hero)) { toast(L("That hero is still locked.", "Ce héros est encore verrouillé.")); return; }
   if (!monster || !monsterUnlocked(monster)) { toast(L("That monster is still locked.", "Ce monstre est encore verrouillé.")); return; }
   const mode = heroMode(hero);
-  const hint = GOAL_HINTS[mode];
+  const hintKey = goalHintKeyForHero(hero);
+  const hint = GOAL_HINTS[hintKey] || GOAL_HINTS[mode];
   const goal = parseInt($("goalInput").value, 10);
-  const max = mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
+  const max = hintKey === "typecpm" ? 2000 : mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
   if (!Number.isFinite(goal) || goal < 1 || goal > max) {
     const unitLabel = isFr() ? (hint.labelFr || hint.label) : hint.label;
     toast(isFr() ? `Entrez un objectif entre 1 et ${max} ${unitLabel}.` : `Enter a goal between 1 and ${max} ${unitLabel}.`);
@@ -1110,24 +1320,40 @@ function startFight() {
     toast(L("Paste or import the text to type first — then Fight!", "Collez ou importez d’abord le texte à taper — puis Combattre !"));
     return;
   }
+  const traitActive = heroTraitActive(hero);
+  let fightText = text;
+  if (traitActive === "binaryTransform") {
+    const ok = confirm(L("G.L.A.D.O.S. will convert your text to binary now. Download or save your text first if you want to keep the original! Continue?", "G.L.A.D.O.S. va convertir votre texte en binaire. Tél\u00e9chargez ou sauvez votre texte d'abord si vous voulez garder l'original ! Continuer ?"));
+    if (!ok) return;
+    fightText = binaryEncode(text);
+    toast(L("Text converted to binary. Machine code engaged.", "Texte converti en binaire. Code machine engag\u00e9."));
+  }
+  const fightTypeTarget = traitActive === "morseTransform" ? morseEncode(typeTarget) : typeTarget;
+  const hpCap = hpCapForTrait(traitActive);
   state.session = {
     heroId: hero.id,
     monsterId: monster.id,
     mode,
     goal,
-    baseline: mode === "edit" ? text : typeTarget,
-    baselineCount: baselineCountFor(text, mode),
-    textLength: typeTarget.length,
+    baseline: (mode === "edit" || mode === "censor") ? fightText : fightTypeTarget,
+    baselineCount: baselineCountFor(mode === "type" ? text : fightText, mode),
+    textLength: fightTypeTarget.length,
     activeMs: 0, clockStarted: false, correctNow: 0,
     keyCorrect: 0, keyWrong: 0, corrections: 0,
-    progress: 0,
-    heroHp: 100,
+    progress: traitActive === "headstart10" ? Math.floor(goal * 0.1) : 0,
+    bonusProgress: traitActive === "headstart10" ? Math.floor(goal * 0.1) : 0,
+    heroHp: hpCap,
+    hpCap,
+    trait: traitActive,
+    typeKind: hintKey === "typecpm" ? "cpm" : "wpm",
+    revives: 0, rebootUsed: false,
     phase: "fighting",
     paused: false,
     acknowledged: false,
     syllableOverrides: {},
   };
-  state.text = mode === "type" ? "" : text; // typing starts from a blank page
+  state.text = mode === "type" ? "" : fightText; // typing starts from a blank page
+  editor.style.opacity = "1";
   // The setup screen shares the fight editor's text; keep them in sync.
   saveNow();
   showFight();
@@ -1167,7 +1393,7 @@ editor.addEventListener("input", (e) => {
     const prev = lastEditorValue;
     const grew = editor.value.length - prev.length;
     const isPaste = inputType === "insertFromPaste" || inputType === "insertFromDrop" || grew > 1;
-    if (isPaste) {
+    if (isPaste && sessionTrait(s0) !== "pasteAllow") {
       editor.value = prev;
       state.text = editor.value;
       toast(L("Paste disabled — type it yourself!", "Coller est désactivé — tapez-le vous-même !"));
@@ -1175,6 +1401,7 @@ editor.addEventListener("input", (e) => {
     }
     if (inputType.startsWith("delete")) {
       s0.corrections = (s0.corrections || 0) + 1;
+      if (sessionTrait(s0) === "correctionHeal") heal(1);
     } else if (inputType.startsWith("insert")) {
       const inserted = e.data || editor.value.slice(prev.length);
       let pos = editor.selectionStart - inserted.length;
@@ -1184,10 +1411,13 @@ editor.addEventListener("input", (e) => {
       for (let j = 0; j < inserted.length; j++) {
         if (gainedGround) {
           s0.keyCorrect = (s0.keyCorrect || 0) + 1;
+          if (sessionTrait(s0) === "sentenceHeal" && /[.!?]/.test(inserted[j])) heal(6);
         } else {
           const tp = typeTypedToTargetPos(editor.value, baseText, pos + j);
-          if (typeCharsMatch(inserted[j], baseText[tp])) s0.keyCorrect = (s0.keyCorrect || 0) + 1;
-          else s0.keyWrong = (s0.keyWrong || 0) + 1;
+          if (typeCharsMatch(inserted[j], baseText[tp])) {
+            s0.keyCorrect = (s0.keyCorrect || 0) + 1;
+            if (sessionTrait(s0) === "sentenceHeal" && /[.!?]/.test(inserted[j])) heal(6);
+          } else s0.keyWrong = (s0.keyWrong || 0) + 1;
         }
       }
     }
@@ -1195,9 +1425,24 @@ editor.addEventListener("input", (e) => {
     pumpClock(Date.now());
   } else {
     const isInsert = inputType.startsWith("insert") || inputType === "";
+    const trait0 = sessionTrait(s0);
     if (isInsert) {
       lastTypeAt = Date.now();
-      heal(1);
+      if (!s0 || s0.mode !== "censor") heal(trait0 === "regen2" ? 2 : 1); // Censor: typing never heals — only deleting does
+      if (s0 && s0.mode === "lines" && (trait0 === "stanzaBonus" || trait0 === "dashDouble")) {
+        const insertedText = e.data || editor.value.slice(lastEditorValue.length);
+        if (insertedText.includes("\n")) {
+          const completed = insertedText.split("\n").slice(0, -1);
+          for (const seg of completed) {
+            s0.linesCompleted = (s0.linesCompleted || 0) + 1;
+            if (trait0 === "stanzaBonus" && s0.linesCompleted % 4 === 0) s0.bonusProgress = (s0.bonusProgress || 0) + 1;
+            if (trait0 === "dashDouble" && /\u2014|--/.test(seg)) s0.bonusProgress = (s0.bonusProgress || 0) + 1;
+          }
+        }
+      }
+    } else if (inputType.startsWith("delete")) {
+      if (s0 && s0.mode === "censor") heal(Math.max(1, lastEditorValue.length - editor.value.length)); // Guillotine: +1 HP per deleted character
+      else if (trait0 === "bothWaysHeal") heal(1);
     } else if (inputType.startsWith("history")) {
       lastTypeAt = Date.now();
     }
@@ -1259,10 +1504,16 @@ function renderPlayerDrawer() {
   }
   html += isFr() ? `<p>Combats gagnés : <strong>${state.wins}</strong>` : `<p>Fights won: <strong>${state.wins}</strong>`;
   if (monster && !monster.locked) {
-    const { interval, damage } = effectiveMonsterStats(monster, s ? s.mode : heroMode(hero));
+    const modeNow = s ? s.mode : heroMode(hero);
+    let { interval, damage } = effectiveMonsterStats(monster, modeNow);
+    const drawerTrait = s ? sessionTrait(s) : heroTraitActive(hero);
+    if (drawerTrait === "interval133") interval = Math.round(interval * 1.33);
+    const shownDamage = modeNow === "type"
+      ? typePerHitDamage(monster, s ? s.goal : typingGoalForDisplay(hero && hero.trait === "cpmMode"), s ? (s.baseline || "") : (editor.value || state.text || ""), s ? (s.typeKind || "wpm") : (hero && hero.trait === "cpmMode" ? "cpm" : "wpm")).toFixed(1)
+      : damage;
     html += isFr()
-      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${damage} dégâts`
-      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${damage} damage`;
+      ? `<br>Face à : <strong>${escapeHtml(nameOf(monster))}</strong> — toutes les ${(interval / 1000).toFixed(1)}s, ${shownDamage} dégâts`
+      : `<br>Facing: <strong>${escapeHtml(nameOf(monster))}</strong> — every ${(interval / 1000).toFixed(1)}s, ${shownDamage} damage`;
   }
   html += `</p>`;
   $("playerStats").innerHTML = html;
@@ -1361,6 +1612,7 @@ function applyImportedText(text, options = {}) {
     state.text = text;
     lastEditorValue = text;
     setupImportName = options.fileName || "";
+    if (selectedTrack === "typing") renderMonsterDetail();
     if (setupImportName === "__clipboard__") {
       const pasteBox = $("setupPasteInput");
       if (pasteBox) { pasteBox.value = ""; pasteBox.hidden = true; }
@@ -1382,7 +1634,7 @@ function applyImportedText(text, options = {}) {
   state.text = text;
   const s = session();
   if (s) {
-    if (s.mode === "edit") {
+    if (s.mode === "edit" || s.mode === "censor") {
       s.baseline = text;
       s.progress = 0;
       toast(L("Imported as the original text. Now rework it — changes will glow below.", "Importé comme texte original. Retravaillez-le maintenant — les changements brilleront ci-dessous."));
@@ -1393,7 +1645,7 @@ function applyImportedText(text, options = {}) {
     }
     if (s.phase === "won" || s.phase === "lost") {
       // Importing to start over on the same monster: fresh attempt.
-      if (s.mode === "edit") { s.phase = "fighting"; s.heroHp = 100; s.progress = 0; }
+      if (s.mode === "edit" || s.mode === "censor") { s.phase = "fighting"; s.heroHp = sessionHpCap(s); s.progress = 0; }
     }
   } else {
     toast(L("Text imported into your page.", "Texte importé dans votre page."));
@@ -1409,6 +1661,7 @@ function applyImportedText(text, options = {}) {
 
 function init() {
   initSettingsControls();
+  setInterval(showCriticBubble, 7000);
 
   document.querySelectorAll(".track-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1420,7 +1673,10 @@ function init() {
     });
   });
 
-  $("goalInput").addEventListener("input", () => { goalDirty = true; });
+  $("goalInput").addEventListener("input", () => {
+    goalDirty = true;
+    if (heroMode(heroById(selectedHeroId)) === "type") renderMonsterDetail();
+  });
   $("fightForm").addEventListener("submit", (e) => { e.preventDefault(); startFight(); });
 
   $("setupDownload").addEventListener("click", downloadText);
