@@ -14,6 +14,9 @@ const code = [
   strip(fs.readFileSync(R + 'js/persistence.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/i18n.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/critic.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/progression.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/setup.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/fight.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/app.js', 'utf8'))
 ].join('\n;\n');
 let fails = 0;

@@ -21,6 +21,9 @@ jobs:
       - name: Behaviour suites (jsdom, see tests/)
         run: npm test
 
+      - name: Import wiring check (missing ESM imports in js/)
+        run: python3 tools/check_imports.py
+
       - name: Static pages match their single source (no EN/FR drift)
         run: python3 tools/build_pages.py --check
 
