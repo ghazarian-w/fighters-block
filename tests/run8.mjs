@@ -3,12 +3,17 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 const R = fileURLToPath(new URL('../', import.meta.url));
 const html = fs.readFileSync(R + 'index.html', 'utf8').replace(/<script type="module"[^>]*><\/script>/, '');
-const strip = (s) => s.replace(/^export\s+/gm, '');
+const strip = (s) => s.replace(/import\s*\{[\s\S]*?\}\s*from\s*"[^"]+";/g, '').replace(/^export\s+/gm, '');
 const code = [
   strip(fs.readFileSync(R + 'js/text.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/data.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/store.js', 'utf8')),
-  fs.readFileSync(R + 'js/app.js', 'utf8').replace(/import\s*\{[\s\S]*?\}\s*from\s*"[^"]+";/g, '')
+  strip(fs.readFileSync(R + 'js/state.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/toast.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/persistence.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/i18n.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/critic.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/app.js', 'utf8'))
 ].join('\n;\n');
 let fails = 0;
 const check = (name, cond, extra = '') => { console.log(cond ? 'ok  ' : 'FAIL', name, extra || ''); if (!cond) fails++; };

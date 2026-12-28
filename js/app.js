@@ -10,37 +10,25 @@
  */
 
 import {
-  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, BEHAVIOR_NOTES, BEHAVIOR_NOTES_FR, BEHAVIOR_NOTES_TYPE, BEHAVIOR_NOTES_TYPE_FR, GOAL_HINTS,
+  TRACKS, HEROES, HERO_GRID, MONSTER_GRID, THEMES, THEME_ORDER, GOAL_HINTS,
   SPEED_OPTIONS, ATTACK_OPTIONS, FONT_OPTIONS, SIZE_OPTIONS,
   heroById, monsterById, heroMode, heroUnlockTotal, trackHeroes, TRACK_UNLOCK_TOTALS, MONSTER_EDIT_INTERVAL_MULT, TRAITS,
 } from "./data.js";
-import { load, save, wipe, storageAvailable, saveExists } from "./store.js";
+import { wipe, storageAvailable } from "./store.js";
 import {
   countWords, countLines, countSentences, countFragmentLines, morseEncode, binaryEncode, lineSyllables, haikuProgress, diffWords,
   escapeHtml, expToLevel, expForLevel, HAIKU_PATTERN,
 } from "./text.js";
+import { state } from "./state.js";
+import { toast } from "./toast.js";
+import { saveSoon, saveNow, markWiped, onSaveFailure } from "./persistence.js";
+import { isFr, L, getLang, setLangCode, descOf, nameOf, behaviorNote, trackLabel } from "./i18n.js";
+import { criticPick } from "./critic.js";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ------------------------------- state ------------------------------- */
-
-let state = load();
-
-/* ------------------------------- language (EN / FR) ------------------------------- */
-
-const savedLang = state.settings.lang;
-const browserLang = (((navigator.languages && navigator.languages[0]) || navigator.language || "en") + "").toLowerCase();
-let lang = savedLang === "fr" || savedLang === "en" ? savedLang : (browserLang.startsWith("fr") ? "fr" : "en");
-const isFr = () => lang === "fr";
-const L = (en, fr) => (isFr() ? fr : en);
-function descOf(x) { return x ? (isFr() && x.descFr ? x.descFr : x.desc) : ""; }
-function nameOf(x) { return x ? (isFr() && x.nameFr ? x.nameFr : x.name) : ""; }
-function behaviorNote(b, mode) {
-  if (mode === "type") return (isFr() ? BEHAVIOR_NOTES_TYPE_FR[b] : BEHAVIOR_NOTES_TYPE[b]) || "";
-  return (isFr() ? BEHAVIOR_NOTES_FR[b] : BEHAVIOR_NOTES[b]) || "";
-}
 let selectedTrack = "prose";
 let selectedHeroId = "red";
 let selectedMonsterId = MONSTER_GRID[0].id;
@@ -53,36 +41,13 @@ let attackSwapTimer = null;
 let magicHideTimer = null;
 let magicCounter = 0;
 let lastTypeAt = Date.now();
-let saveTimer = null;
-let wiped = false; // after Erase: never save again (beforeunload would resurrect the old state)
-let hadSaveAtLoad = saveExists(); // did a save exist when this tab loaded? (cleared-storage guard in doSave)
-let saveWarned = false; // warn once per success-reset when a save fails
 let lastEditorValue = "";
 let lastClockAt = null;
 let setupImportName = "";
 
 const editor = $("editor");
 
-function doSave() {
-  if (wiped) return;
-  clearTimeout(saveTimer);
-  // Storage cleared underneath this open tab (site data cleared, or Erase
-  // in another tab): never resurrect the save from memory.
-  if (hadSaveAtLoad && !saveExists()) { wiped = true; return; }
-  if (save(state)) {
-    hadSaveAtLoad = true;
-    saveWarned = false;
-  } else if (!saveWarned) {
-    saveWarned = true;
-    toast(L("Warning: your progress could not be saved (browser storage is full or blocked) — download a backup of your text soon!", "Attention : votre progression n'a pas pu être enregistrée (stockage plein ou bloqué) — téléchargez bientôt une sauvegarde de votre texte !"), 8000);
-  }
-}
-function saveSoon() {
-  if (wiped) return;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(doSave, 250);
-}
-function saveNow() { doSave(); }
+onSaveFailure(() => toast(L("Warning: your progress could not be saved (browser storage is full or blocked) — download a backup of your text soon!", "Attention : votre progression n'a pas pu être enregistrée (stockage plein ou bloqué) — téléchargez bientôt une sauvegarde de votre texte !"), 8000));
 
 function expOf(heroId) { return state.fighters[heroId]?.exp || 0; }
 function levelOf(heroId) { return expToLevel(expOf(heroId)); }
@@ -135,25 +100,9 @@ function heroUnlocked(hero) {
   return unlockedHeroIds(hero.track).has(hero.id);
 }
 
-function trackLabel(track) {
-  const t = TRACKS.find((x) => x.id === track);
-  return t ? (isFr() ? (t.labelFr || t.label) : t.label) : track;
-}
-
 function monsterUnlocked(monster) {
   if (!monster || monster.locked) return false;
   return state.wins >= (monster.winsToUnlock || 0);
-}
-
-/* ------------------------------- toast ------------------------------- */
-
-let toastTimer = null;
-function toast(msg, ms = 3200) {
-  const el = $("toast");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), ms);
 }
 
 /* ------------------------------- pause / focus ------------------------------- */
@@ -237,7 +186,7 @@ function fillSelect(id, options) {
 }
 
 function applyLang() {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = getLang();
   document.body.classList.toggle("fr", isFr());
   document.title = L("Fighter's Block!", "Fighter's Block !");
   document.querySelectorAll("[data-fr]").forEach((el) => {
@@ -261,8 +210,8 @@ function applyLang() {
 }
 
 function setLang(l) {
-  lang = l === "fr" ? "fr" : "en";
-  state.settings.lang = lang;
+  setLangCode(l === "fr" ? "fr" : "en");
+  state.settings.lang = getLang();
   saveSoon();
   applyLang();
   fillSelect("speedSelect", SPEED_OPTIONS);
@@ -888,25 +837,7 @@ function heal(amount = 1) {
 
 /* ----- Lord Vlad, critic in the stands ----- */
 
-const CRITIC_GENERIC = {
-  en: ["A bold choice of word. Questionable, but bold.", "I have read worse. Recently. With effort.", "The monster is winning on style points.", "Keep going. Or don't. I'm not paid by the line.", "Hmm. The blank parts are the strongest so far.", "Somewhere, a dictionary just sighed.", "Is that a sentence, or a rumour of one?", "Your fingering of the keyboard is... audible."],
-  fr: ["Un choix de mot audacieux. Discutable, mais audacieux.", "J'ai lu pire. Récemment. Avec effort.", "Le monstre gagne aux points de style.", "Continuez. Ou pas. Je ne suis pas payé à la ligne.", "Les passages vides sont les plus forts pour l'instant.", "Quelque part, un dictionnaire vient de soupirer.", "C'est une phrase, ou la rumeur d'une phrase ?", "Votre frappe... s'entend."],
-};
-const CRITIC_BLANK = { en: ["A blank page. Courageous.", "Nothing yet. The tension is unbearable."], fr: ["Une page blanche. Courageux.", "Rien encore. La tension est insupportable."] };
-const CRITIC_LONG = { en: ["One sentence, no survivors.", "That line has its own weather system."], fr: ["Une phrase, aucun survivant.", "Cette ligne a son propre système météo."] };
-const CRITIC_SHORT = { en: ["Terse. A haiku would blush.", "Short lines. Are you afraid of commitment?"], fr: ["Sobre. Un haïku rougirait.", "Des lignes courtes. Vous craignez l'engagement ?"] };
-const CRITIC_NEAR = { en: ["Almost there. Do try to land it.", "The ending is in sight. Ruin it beautifully."], fr: ["Presque. Essayez de bien atterrir.", "La fin est en vue. Gâchez-la magnifiquement."] };
 let criticHideTimer = null;
-function criticPick(s) {
-  const pickFrom = (p) => p[((s.criticIdx = (s.criticIdx || 0) + 1) % p.length)];
-  const lines = editor.value.split("\n");
-  const lastLine = (lines[lines.length - 1] || "").trim();
-  if ((s.progress || 0) >= (s.goal || 1) * 0.8) return pickFrom(isFr() ? CRITIC_NEAR.fr : CRITIC_NEAR.en);
-  if (countWords(lastLine) > 24) return pickFrom(isFr() ? CRITIC_LONG.fr : CRITIC_LONG.en);
-  if ((s.progress || 0) === 0) return pickFrom(isFr() ? CRITIC_BLANK.fr : CRITIC_BLANK.en);
-  if (countWords(lastLine) > 0 && countWords(lastLine) <= 3 && (s.progress || 0) > 3) return pickFrom(isFr() ? CRITIC_SHORT.fr : CRITIC_SHORT.en);
-  return pickFrom(isFr() ? CRITIC_GENERIC.fr : CRITIC_GENERIC.en);
-}
 function hideCriticBubble() {
   const b = $("criticBubble");
   if (b) b.hidden = true;
@@ -917,7 +848,7 @@ function showCriticBubble() {
   if (sessionTrait(s) !== "criticInvuln") { hideCriticBubble(); return; }
   const b = $("criticBubble");
   if (!b) return;
-  b.textContent = criticPick(s);
+  b.textContent = criticPick(s, editor.value);
   b.hidden = false;
   clearTimeout(criticHideTimer);
   criticHideTimer = setTimeout(hideCriticBubble, 5200);
@@ -1752,8 +1683,7 @@ function init() {
 
   $("resetSaveBtn").addEventListener("click", () => {
     if (window.confirm(L("Erase ALL Fighter's Block progress (EXP, wins, settings and your saved text)? This cannot be undone.", "Effacer TOUTE la progression Fighter's Block (EXP, victoires, paramètres et texte enregistré) ? Cette action est irréversible."))) {
-      wiped = true;
-      clearTimeout(saveTimer);
+      markWiped();
       wipe();
       window.location.reload();
     }
