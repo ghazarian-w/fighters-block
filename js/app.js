@@ -19,33 +19,15 @@ import {
   countWords, countLines, countSentences, countFragmentLines, morseEncode, binaryEncode, lineSyllables, haikuProgress, diffWords,
   escapeHtml, expToLevel, expForLevel, HAIKU_PATTERN,
 } from "./text.js";
-import { state } from "./state.js";
+import { state, S } from "./state.js";
+import { $, clamp, reducedMotion, editor } from "./dom.js";
 import { toast } from "./toast.js";
 import { saveSoon, saveNow, markWiped, onSaveFailure } from "./persistence.js";
 import { isFr, L, getLang, setLangCode, descOf, nameOf, behaviorNote, trackLabel } from "./i18n.js";
 import { criticPick } from "./critic.js";
 
-const $ = (id) => document.getElementById(id);
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let selectedTrack = "prose";
-let selectedHeroId = "red";
-let selectedMonsterId = MONSTER_GRID[0].id;
-let selectedHeroSlot = HERO_GRID["prose"][0];
-let selectedMonsterSlot = MONSTER_GRID[0];
-let goalDirty = false;
-let paused = false;
-let tickTimer = null;
-let attackSwapTimer = null;
-let magicHideTimer = null;
-let magicCounter = 0;
-let lastTypeAt = Date.now();
-let lastEditorValue = "";
-let lastClockAt = null;
-let setupImportName = "";
 
-const editor = $("editor");
 
 onSaveFailure(() => toast(L("Warning: your progress could not be saved (browser storage is full or blocked) — download a backup of your text soon!", "Attention : votre progression n'a pas pu être enregistrée (stockage plein ou bloqué) — téléchargez bientôt une sauvegarde de votre texte !"), 8000));
 
@@ -108,12 +90,12 @@ function monsterUnlocked(monster) {
 /* ------------------------------- pause / focus ------------------------------- */
 
 function updatePauseBtn() {
-  $("pauseBtn").innerHTML = `${paused ? L("Resume", "Reprendre") : L("Pause", "Pause")} <span class="kbd">Ctrl+Alt+P</span>`;
-  $("pauseBtn").setAttribute("aria-pressed", String(paused));
+  $("pauseBtn").innerHTML = `${S.paused ? L("Resume", "Reprendre") : L("Pause", "Pause")} <span class="kbd">Ctrl+Alt+P</span>`;
+  $("pauseBtn").setAttribute("aria-pressed", String(S.paused));
 }
 
 function setPaused(v, announce = true) {
-  paused = v;
+  S.paused = v;
   const s = session();
   if (s) { s.paused = v; saveSoon(); }
   updatePauseBtn();
@@ -123,13 +105,13 @@ function setPaused(v, announce = true) {
 
 function togglePause() {
   if (!session() || $("fightView").hidden) return;
-  setPaused(!paused);
+  setPaused(!S.paused);
 }
 
-/** Pause automatically when a menu / file dialog opens mid-fight. Returns true if it paused. */
+/** Pause automatically when a menu / file dialog opens mid-fight. Returns true if it S.paused. */
 function autoPause(reason) {
   const s = session();
-  if (!s || s.phase !== "fighting" || paused) return false;
+  if (!s || s.phase !== "fighting" || S.paused) return false;
   setPaused(true, false);
   const frReason = { "while the menu is open": "pendant que le menu est ouvert", "to save your text": "pour enregistrer votre texte" }[reason] || reason;
   toast(L(`Paused ${reason} — press Resume (Ctrl+Alt+P) when you're back.`, `Pause ${frReason} — appuyez sur Reprendre (Ctrl+Alt+P) pour revenir.`), 4200);
@@ -276,7 +258,7 @@ function unlockProgressText(hero) {
 
 function renderHeroGrid() {
   const grid = $("heroGrid");
-  const slots = HERO_GRID[selectedTrack];
+  const slots = HERO_GRID[S.selectedTrack];
   grid.innerHTML = "";
   for (const hero of slots) {
     const unlocked = heroUnlocked(hero);
@@ -284,7 +266,7 @@ function renderHeroGrid() {
     btn.type = "button";
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", String(selectedHeroSlot === hero && unlocked));
+    btn.setAttribute("aria-checked", String(S.selectedHeroSlot === hero && unlocked));
     const need = heroUnlockTotal(hero);
     btn.setAttribute("aria-label", unlocked ? hero.name
       : (hero.locked ? `? (${L("locked", "verrouillé")})` : (L(
@@ -303,8 +285,8 @@ function renderHeroGrid() {
       btn.appendChild(badge);
     }
     btn.addEventListener("click", () => {
-      selectedHeroSlot = hero;
-      selectedHeroId = hero.id;
+      S.selectedHeroSlot = hero;
+      S.selectedHeroId = hero.id;
       renderHeroGrid();
       renderHeroDetail();
       renderMonsterDetail();
@@ -316,9 +298,9 @@ function renderHeroGrid() {
 }
 
 function renderHeroDetail() {
-  const hero = (selectedHeroSlot && HERO_GRID[selectedTrack].includes(selectedHeroSlot))
-    ? selectedHeroSlot
-    : (HERO_GRID[selectedTrack].find((h) => h.id === selectedHeroId) || HERO_GRID[selectedTrack][0]);
+  const hero = (S.selectedHeroSlot && HERO_GRID[S.selectedTrack].includes(S.selectedHeroSlot))
+    ? S.selectedHeroSlot
+    : (HERO_GRID[S.selectedTrack].find((h) => h.id === S.selectedHeroId) || HERO_GRID[S.selectedTrack][0]);
   const box = $("heroDetail");
   if (!hero) { box.innerHTML = ""; return; }
   if (hero.locked) {
@@ -381,7 +363,7 @@ function renderMonsterGrid() {
     btn.type = "button";
     btn.className = "slot" + (unlocked ? "" : " locked");
     btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", String(selectedMonsterSlot === monster && unlocked));
+    btn.setAttribute("aria-checked", String(S.selectedMonsterSlot === monster && unlocked));
     btn.setAttribute("aria-label", unlocked ? nameOf(monster) : `${nameOf(monster)} (${L("locked", "verrouillé")})`);
     const img = document.createElement("img");
     img.src = monster.preview;
@@ -390,8 +372,8 @@ function renderMonsterGrid() {
     if (monster.filter) img.style.filter = monster.filter;
     btn.appendChild(img);
     btn.addEventListener("click", () => {
-      selectedMonsterSlot = monster;
-      selectedMonsterId = monster.id;
+      S.selectedMonsterSlot = monster;
+      S.selectedMonsterId = monster.id;
       renderMonsterGrid();
       renderMonsterDetail();
       syncFightBtn();
@@ -401,15 +383,15 @@ function renderMonsterGrid() {
 }
 
 function renderMonsterDetail() {
-  const monster = selectedMonsterSlot || MONSTER_GRID[0];
+  const monster = S.selectedMonsterSlot || MONSTER_GRID[0];
   const box = $("monsterDetail");
   if (!monster) { box.innerHTML = ""; return; }
   if (monster.locked) {
     box.innerHTML = `<h3>?</h3><p>${escapeHtml(descOf(monster))}</p>`;
     return;
   }
-  const heroModeNow = heroMode(heroById(selectedHeroId));
-  const heroNow = heroById(selectedHeroId);
+  const heroModeNow = heroMode(heroById(S.selectedHeroId));
+  const heroNow = heroById(S.selectedHeroId);
   let { interval, damage } = effectiveMonsterStats(monster, heroModeNow);
   if (heroTraitActive(heroNow) === "interval133") interval = Math.round(interval * 1.33);
   const displayDamage = heroModeNow === "type"
@@ -439,7 +421,7 @@ function renderMonsterDetail() {
 }
 
 function syncGoalHint() {
-  const hero = heroById(selectedHeroId);
+  const hero = heroById(S.selectedHeroId);
   const mode = heroMode(hero);
   const hintKey = goalHintKeyForHero(hero);
   const hint = GOAL_HINTS[hintKey] || GOAL_HINTS[mode];
@@ -459,17 +441,17 @@ function syncGoalHint() {
     : mode === "type" ? L("Tip: import or paste the text to type first, then Fight! Maintain your WPM average at the goal \u2014 curly punctuation variants count as straight.", "Astuce : importez ou collez d\u2019abord le texte \u00e0 taper, puis Combattre ! Maintenez votre moyenne en WPM \u00e0 l\u2019objectif \u2014 les variantes courbes de ponctuation comptent comme droites.")
     : "";
   const input = $("goalInput");
-  if (!goalDirty) input.value = hint.suggested;
+  if (!S.goalDirty) input.value = hint.suggested;
   input.max = hintKey === "typecpm" ? 2000 : mode === "lines" ? 10000 : mode === "haiku" ? 1000 : mode === "type" ? 250 : 100000;
 }
 
 function syncSetupImportPanel() {
   const panel = $("setupImportPanel");
   if (!panel) return;
-  const show = selectedTrack === "typing" || selectedTrack === "editing";
+  const show = S.selectedTrack === "typing" || S.selectedTrack === "editing";
   panel.hidden = !show;
   if (!show) return;
-  const isType = selectedTrack === "typing";
+  const isType = S.selectedTrack === "typing";
   $("setupImportBtn").textContent = isType
     ? L("Import the text to type", "Importer le texte à taper")
     : L("Import the draft to rework", "Importer le brouillon à retravailler");
@@ -482,24 +464,24 @@ function syncSetupImportPanel() {
       : L("No draft yet — import a .txt/.md file or paste from clipboard, then pick a goal and Fight!", "Aucun brouillon pour l’instant — importez un fichier .txt/.md ou collez depuis le presse-papiers, puis choisissez un objectif et Combattre !");
     return;
   }
-  const name = setupImportName === "__clipboard__"
+  const name = S.setupImportName === "__clipboard__"
     ? L(" from clipboard", " depuis le presse-papiers")
-    : setupImportName ? ` “${setupImportName}”` : "";
+    : S.setupImportName ? ` “${S.setupImportName}”` : "";
   status.textContent = L(
 `${isType ? "Text ready" : "Draft ready"}${name}: ${countWords(text)} ${countWords(text) === 1 ? "word" : "words"}, ${text.length} ${text.length === 1 ? "character" : "characters"}. ${isType ? "Fight! will ask you to type it exactly." : "Fight! will take it as the original to rework."}`,
 `${isType ? "Texte prêt" : "Brouillon prêt"}${name} : ${countWords(text)} ${countWords(text) === 1 ? "mot" : "mots"}, ${text.length} caractère${text.length === 1 ? "" : "s"}. ${isType ? "Combattre ! vous demandera de le taper exactement." : "Combattre ! le prendra comme original à retravailler."}`);
 }
 
 function syncFightBtn() {
-  const heroReady = heroUnlocked(heroById(selectedHeroId));
-  const monsterReady = monsterUnlocked(monsterById(selectedMonsterId));
+  const heroReady = heroUnlocked(heroById(S.selectedHeroId));
+  const monsterReady = monsterUnlocked(monsterById(S.selectedMonsterId));
   $("fightBtn").disabled = !(heroReady && monsterReady);
 }
 
 function renderSetup() {
-  const track = TRACKS.find((t) => t.id === selectedTrack);
+  const track = TRACKS.find((t) => t.id === S.selectedTrack);
   document.querySelectorAll(".track-tab").forEach((tab) => {
-    tab.setAttribute("aria-selected", String(tab.dataset.track === selectedTrack));
+    tab.setAttribute("aria-selected", String(tab.dataset.track === S.selectedTrack));
   });
   $("trackBlurb").textContent = track
     ? L(`${track.blurb}\nTotal ${track.label} level: ${totalLevelOf(track.id)}.`,
@@ -619,7 +601,7 @@ function updateProgressFromText() {
     const c = typeAlignPrefix(val, target).target;
     const prevNow = s.correctNow || 0;
     s.correctNow = c;
-    if (c > prevNow && !s.clockStarted) { s.clockStarted = true; lastClockAt = Date.now(); }
+    if (c > prevNow && !s.clockStarted) { s.clockStarted = true; S.lastClockAt = Date.now(); }
     const prevProgress = s.progress || 0;
     const nextProgress = Math.max(prevProgress, c); // monster HP never goes back up
     let completedWords = 0;
@@ -670,7 +652,7 @@ function updateHud() {
   $("hudMonsterTotal").textContent = monsterTotal;
   $("hudHeroName").textContent = hero ? hero.name : L("Fighter", "Combattant");
   $("hudHeroHp").textContent = `${Math.max(0, Math.round(s.heroHp || 0))}/${hpCap}`;
-  $("pausedNote").hidden = !paused;
+  $("pausedNote").hidden = !S.paused;
   const mb = $("monsterBar");
   const hb = $("heroBar");
   mb.style.width = `${mFrac * 100}%`;
@@ -703,14 +685,14 @@ function effectiveIntervalMs() {
 }
 
 function scheduleTick() {
-  clearTimeout(tickTimer);
-  tickTimer = setTimeout(onMonsterTick, effectiveIntervalMs());
+  clearTimeout(S.tickTimer);
+  S.tickTimer = setTimeout(onMonsterTick, effectiveIntervalMs());
 }
 
 function onMonsterTick() {
   const s = session();
   pumpClock(Date.now());
-  if (!s || s.phase !== "fighting" || paused || document.hidden) {
+  if (!s || s.phase !== "fighting" || S.paused || document.hidden) {
     scheduleTick();
     return;
   }
@@ -723,7 +705,7 @@ function onMonsterTick() {
   const monster = monsterById(s.monsterId);
   if (!monster) return;
   const now = Date.now();
-  const idleMs = now - lastTypeAt;
+  const idleMs = now - S.lastTypeAt;
   let dmg = monster.damage || 1;
   let strike = true;
   let pauseMul = 1;
@@ -811,8 +793,8 @@ function dealDamage(amount, monster) {
   if (monster.attackSprite) {
     const el = $("monsterSprite");
     el.src = monster.attackSprite;
-    clearTimeout(attackSwapTimer);
-    attackSwapTimer = setTimeout(() => { el.src = monster.sprite; }, 300);
+    clearTimeout(S.attackSwapTimer);
+    S.attackSwapTimer = setTimeout(() => { el.src = monster.sprite; }, 300);
   }
   updateHud();
   saveSoon();
@@ -821,16 +803,16 @@ function dealDamage(amount, monster) {
 
 function heal(amount = 1) {
   const s = session();
-  if (!s || paused || s.phase !== "fighting") return;
+  if (!s || S.paused || s.phase !== "fighting") return;
   s.heroHp = clamp((s.heroHp || 0) + amount, 0, sessionHpCap(s));
   const hero = heroById(s.heroId);
   if (hero && hero.magicSet && !reducedMotion) {
     const magic = $("magicSprite");
-    magicCounter += 1;
-    magic.src = `img/set/${hero.magicSet}/${magicCounter % 10}.png`;
+    S.magicCounter += 1;
+    magic.src = `img/set/${hero.magicSet}/${S.magicCounter % 10}.png`;
     magic.classList.add("show");
-    clearTimeout(magicHideTimer);
-    magicHideTimer = setTimeout(() => magic.classList.remove("show"), 160);
+    clearTimeout(S.magicHideTimer);
+    S.magicHideTimer = setTimeout(() => magic.classList.remove("show"), 160);
   }
 }
 
@@ -843,7 +825,7 @@ function hideCriticBubble() {
 }
 function showCriticBubble() {
   const s = session();
-  if (!s || s.phase !== "fighting" || paused || document.hidden || $("fightView").hidden) { hideCriticBubble(); return; }
+  if (!s || s.phase !== "fighting" || S.paused || document.hidden || $("fightView").hidden) { hideCriticBubble(); return; }
   if (sessionTrait(s) !== "criticInvuln") { hideCriticBubble(); return; }
   const b = $("criticBubble");
   if (!b) return;
@@ -1014,7 +996,7 @@ function renderDiff() {
   const diff = diffWords(s.baseline || "", editor.value);
   $("diffChurn").textContent = diff.tooLarge ? "" : L(`(${diff.churn} change${diff.churn === 1 ? "" : "s"})`, `(${diff.churn} changement${diff.churn === 1 ? "" : "s"})`);
   if (diff.tooLarge) {
-    $("diffContent").innerHTML = `<em>${L("Diff preview paused for very large texts — keep writing, your changes still count.", "Aperçu des changements en pause pour très grands textes — continuez à écrire, vos changements comptent toujours.")}</em>`;
+    $("diffContent").innerHTML = `<em>${L("Diff preview S.paused for very large texts — keep writing, your changes still count.", "Aperçu des changements en pause pour très grands textes — continuez à écrire, vos changements comptent toujours.")}</em>`;
     return;
   }
   $("diffContent").innerHTML = diff.ops.map((op) => {
@@ -1024,12 +1006,12 @@ function renderDiff() {
 }
 
 function pumpClock(now) {
-  if (lastClockAt == null) { lastClockAt = now; return; }
+  if (S.lastClockAt == null) { S.lastClockAt = now; return; }
   const s = session();
-  if (s && s.mode === "type" && s.phase === "fighting" && s.clockStarted && !paused && !document.hidden) {
-    s.activeMs = (s.activeMs || 0) + (now - lastClockAt);
+  if (s && s.mode === "type" && s.phase === "fighting" && s.clockStarted && !S.paused && !document.hidden) {
+    s.activeMs = (s.activeMs || 0) + (now - S.lastClockAt);
   }
-  lastClockAt = now;
+  S.lastClockAt = now;
 }
 
 function typeWpm(s) {
@@ -1166,7 +1148,7 @@ function showSetup() {
   $("fightView").hidden = true;
   document.body.classList.remove("fighting");
   document.body.classList.remove("focus");
-  clearTimeout(tickTimer);
+  clearTimeout(S.tickTimer);
   renderSetup();
 }
 
@@ -1209,7 +1191,7 @@ function showFight() {
   editor.value = state.text || "";
   if (session()?.revives) applyAlbusFade(session()); else editor.style.opacity = "1";
   setEditorPlaceholder();
-  lastEditorValue = editor.value;
+  S.lastEditorValue = editor.value;
 
   const hs = $("heroSprite");
   hs.src = hero ? hero.sprite : "";
@@ -1222,14 +1204,14 @@ function showFight() {
   ms.style.height = `${110 * mScale}px`;
   ms.style.opacity = "1";
 
-  paused = !!s.paused;
+  S.paused = !!s.paused;
   updatePauseBtn();
 
   applySettings();
   refreshModePanels();
   updateProgressFromText();
   updateHud();
-  lastTypeAt = Date.now();
+  S.lastTypeAt = Date.now();
   scheduleTick();
   if (s.phase === "won" || s.phase === "lost") {
     $("endTitle").textContent = s.phase === "won" ? L("Victory!", "Victoire !") : L("Knocked out!", "K.O. !");
@@ -1245,8 +1227,8 @@ function showFight() {
 /* ------------------------------- starting / ending fights ------------------------------- */
 
 function startFight() {
-  const hero = heroById(selectedHeroId);
-  const monster = monsterById(selectedMonsterId);
+  const hero = heroById(S.selectedHeroId);
+  const monster = monsterById(S.selectedMonsterId);
   if (!hero || !heroUnlocked(hero)) { toast(L("That hero is still locked.", "Ce héros est encore verrouillé.")); return; }
   if (!monster || !monsterUnlocked(monster)) { toast(L("That monster is still locked.", "Ce monstre est encore verrouillé.")); return; }
   const mode = heroMode(hero);
@@ -1308,10 +1290,10 @@ function startFight() {
 
 function abandonToSetup(clearText) {
   state.session = null;
-  setupImportName = "";
+  S.setupImportName = "";
   if (clearText) { state.text = ""; editor.value = ""; }
   else state.text = editor.value;
-  paused = false;
+  S.paused = false;
   $("endOverlay").hidden = true;
   closeDrawers();
   saveNow();
@@ -1336,7 +1318,7 @@ editor.addEventListener("input", (e) => {
   const s0 = session();
   const inputType = e.inputType || "";
   if (s0 && s0.mode === "type" && s0.phase === "fighting") {
-    const prev = lastEditorValue;
+    const prev = S.lastEditorValue;
     const grew = editor.value.length - prev.length;
     const isPaste = inputType === "insertFromPaste" || inputType === "insertFromDrop" || grew > 1;
     if (isPaste && sessionTrait(s0) !== "pasteAllow") {
@@ -1367,16 +1349,16 @@ editor.addEventListener("input", (e) => {
         }
       }
     }
-    lastTypeAt = Date.now();
+    S.lastTypeAt = Date.now();
     pumpClock(Date.now());
   } else {
     const isInsert = inputType.startsWith("insert") || inputType === "";
     const trait0 = sessionTrait(s0);
     if (isInsert) {
-      lastTypeAt = Date.now();
+      S.lastTypeAt = Date.now();
       if (!s0 || s0.mode !== "censor") heal(trait0 === "regen2" ? 2 : 1); // Censor: typing never heals — only deleting does
       if (s0 && s0.mode === "lines" && (trait0 === "stanzaBonus" || trait0 === "dashDouble")) {
-        const insertedText = e.data || editor.value.slice(lastEditorValue.length);
+        const insertedText = e.data || editor.value.slice(S.lastEditorValue.length);
         if (insertedText.includes("\n")) {
           const completed = insertedText.split("\n").slice(0, -1);
           for (const seg of completed) {
@@ -1387,13 +1369,13 @@ editor.addEventListener("input", (e) => {
         }
       }
     } else if (inputType.startsWith("delete")) {
-      if (s0 && s0.mode === "censor") heal(Math.max(1, lastEditorValue.length - editor.value.length)); // Guillotine: +1 HP per deleted character
+      if (s0 && s0.mode === "censor") heal(Math.max(1, S.lastEditorValue.length - editor.value.length)); // Guillotine: +1 HP per deleted character
       else if (trait0 === "bothWaysHeal") heal(1);
     } else if (inputType.startsWith("history")) {
-      lastTypeAt = Date.now();
+      S.lastTypeAt = Date.now();
     }
   }
-  lastEditorValue = editor.value;
+  S.lastEditorValue = editor.value;
   state.text = editor.value;
   updateProgressFromText();
   scheduleSyllableRender();
@@ -1425,8 +1407,8 @@ function toggleDrawer(id) {
 
 function renderPlayerDrawer() {
   const s = session();
-  const hero = s ? heroById(s.heroId) : heroById(selectedHeroId);
-  const monster = s ? monsterById(s.monsterId) : monsterById(selectedMonsterId);
+  const hero = s ? heroById(s.heroId) : heroById(S.selectedHeroId);
+  const monster = s ? monsterById(s.monsterId) : monsterById(S.selectedMonsterId);
   let html = "";
   if (hero && !hero.locked) {
     const lvl = levelOf(hero.id);
@@ -1479,7 +1461,7 @@ function downloadText() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast(wasPaused
-    ? L(`Saved your text as ${name}. Fight paused — Resume with Ctrl+Alt+P.`, `Texte enregistré sous ${name}. Combat en pause — Reprendre avec Ctrl+Alt+P.`)
+    ? L(`Saved your text as ${name}. Fight S.paused — Resume with Ctrl+Alt+P.`, `Texte enregistré sous ${name}. Combat en pause — Reprendre avec Ctrl+Alt+P.`)
     : L("Saved your text as " + name, "Texte enregistré sous " + name));
 }
 
@@ -1554,10 +1536,10 @@ function applyImportedText(text, options = {}) {
     }
     editor.value = text;
     state.text = text;
-    lastEditorValue = text;
-    setupImportName = options.fileName || "";
-    if (selectedTrack === "typing") renderMonsterDetail();
-    if (setupImportName === "__clipboard__") {
+    S.lastEditorValue = text;
+    S.setupImportName = options.fileName || "";
+    if (S.selectedTrack === "typing") renderMonsterDetail();
+    if (S.setupImportName === "__clipboard__") {
       const pasteBox = $("setupPasteInput");
       if (pasteBox) { pasteBox.value = ""; pasteBox.hidden = true; }
       const pasteNote = $("setupPasteNote");
@@ -1565,7 +1547,7 @@ function applyImportedText(text, options = {}) {
     }
     syncSetupImportPanel();
     saveNow();
-    toast(selectedTrack === "typing"
+    toast(S.selectedTrack === "typing"
       ? L("Text imported. Pick a WPM goal, then Fight! — you'll type it exactly, paste disabled.", "Texte importé. Choisissez un objectif en WPM, puis Combattre ! — vous le taperez exactement, collage désactivé.")
       : L("Draft imported. Pick a goal, then Fight! — it becomes the original to rework.", "Brouillon importé. Choisissez un objectif, puis Combattre ! — il devient l’original à retravailler."));
     return;
@@ -1609,17 +1591,17 @@ function init() {
 
   document.querySelectorAll(".track-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      selectedTrack = tab.dataset.track;
-      const first = HERO_GRID[selectedTrack].find((h) => heroUnlocked(h));
-      if (first) { selectedHeroId = first.id; selectedHeroSlot = first; }
-      goalDirty = false;
+      S.selectedTrack = tab.dataset.track;
+      const first = HERO_GRID[S.selectedTrack].find((h) => heroUnlocked(h));
+      if (first) { S.selectedHeroId = first.id; S.selectedHeroSlot = first; }
+      S.goalDirty = false;
       renderSetup();
     });
   });
 
   $("goalInput").addEventListener("input", () => {
-    goalDirty = true;
-    if (heroMode(heroById(selectedHeroId)) === "type") renderMonsterDetail();
+    S.goalDirty = true;
+    if (heroMode(heroById(S.selectedHeroId)) === "type") renderMonsterDetail();
   });
   $("fightForm").addEventListener("submit", (e) => { e.preventDefault(); startFight(); });
 
@@ -1703,7 +1685,7 @@ function init() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveNow();
-    else { lastTypeAt = Date.now(); scheduleTick(); }
+    else { S.lastTypeAt = Date.now(); scheduleTick(); }
   });
   window.addEventListener("beforeunload", saveNow);
 
@@ -1718,11 +1700,11 @@ function init() {
   // Resume an in-progress fight exactly where it left off.
   if (state.session && state.session.heroId && state.session.monsterId) {
     const s = state.session;
-    selectedHeroId = s.heroId;
-    selectedMonsterId = s.monsterId;
-    selectedTrack = (heroById(s.heroId) || {}).track || "prose";
-    selectedHeroSlot = HERO_GRID[selectedTrack].find((h) => h.id === s.heroId) || selectedHeroSlot;
-    selectedMonsterSlot = MONSTER_GRID.find((m) => m.id === s.monsterId) || selectedMonsterSlot;
+    S.selectedHeroId = s.heroId;
+    S.selectedMonsterId = s.monsterId;
+    S.selectedTrack = (heroById(s.heroId) || {}).track || "prose";
+    S.selectedHeroSlot = HERO_GRID[S.selectedTrack].find((h) => h.id === s.heroId) || S.selectedHeroSlot;
+    S.selectedMonsterSlot = MONSTER_GRID.find((m) => m.id === s.monsterId) || S.selectedMonsterSlot;
     showFight();
   } else {
     renderSetup();

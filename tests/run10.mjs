@@ -9,6 +9,7 @@ const code = [
   strip(fs.readFileSync(R + 'js/data.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/store.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/state.js', 'utf8')),
+  strip(fs.readFileSync(R + 'js/dom.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/toast.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/persistence.js', 'utf8')),
   strip(fs.readFileSync(R + 'js/i18n.js', 'utf8')),
